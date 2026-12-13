@@ -1,0 +1,62 @@
+---
+import type { Mode } from '../blueprint/mode';
+import Measure from '../seam/Measure.astro';
+import SectionHead from '../seam/SectionHead.astro';
+import Spec from '../seam/Spec.astro';
+import TwinButton from '../seam/TwinButton.astro';
+import TwinLink from '../seam/TwinLink.astro';
+import { site } from '../../data/site';
+
+interface Props {
+  mode: Mode;
+}
+
+const { mode } = Astro.props;
+const served = mode === 'served';
+---
+
+<section
+  id={served ? 'contact' : undefined}
+  class="wrap sec contact"
+  aria-labelledby={served ? 'contact-title' : undefined}
+  tabindex={served ? '-1' : undefined}
+>
+  <div class="contact__box seam-grid-bg rel" data-rv="open">
+    {!served && (
+      <>
+        <Spec variant="tag" class="contact__tag">&lt;Contact /&gt;</Spec>
+        <Measure kind="gap" label="64" class="contact__gap" />
+      </>
+    )}
+    <SectionHead mode={mode} eyebrow="04 · contact" title="Working on something?" id="contact-title" class="contact__head" />
+    <p class="lede contact__lede">I reply within {site.replyTime}.</p>
+    <TwinButton mode={mode} href={`mailto:${site.email}`} variant="signal" icon="arrow-right" hit="signal · one per view">Say hello</TwinButton>
+    <div class="contact__socials">
+      {site.socials.map((s) => (
+        <TwinLink mode={mode} href={s.href} icon="external">{s.label}</TwinLink>
+      ))}
+    </div>
+  </div>
+</section>
+
+<style>
+  .contact__box {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-6);
+    padding: var(--space-16);
+    border: var(--stroke-hair) solid var(--line);
+    border-radius: var(--radius-m);
+  }
+  .contact :global(.contact__head) { margin-bottom: 0; }
+  .contact__lede { margin: 0; }
+  .contact__socials { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
+  .contact :global(.contact__tag) { position: absolute; right: 32px; top: 28px; }
+  .contact :global(.contact__gap) { position: absolute; left: 200px; top: 0; width: 56px; height: 64px; }
+
+  @media (max-width: 720px) {
+    .contact__box { padding: var(--space-8) var(--space-6); }
+    .contact :global(.contact__gap) { display: none; }
+  }
+</style>

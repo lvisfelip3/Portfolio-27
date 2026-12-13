@@ -1,0 +1,179 @@
+---
+import { siteHost, type Project } from '../../data/projects';
+
+/**
+ * The served face of a project: screens of the product, the results the client
+ * got, and what changed for them. Rendered on both sides of the Work section:
+ * `live` on the served side (buttons, lists, alt text), as an invisible ghost on
+ * the blueprint side, where it only holds the shared cell to the same height.
+ */
+interface Props {
+  project: Project;
+  index: number;
+  live: boolean;
+}
+
+const { project: p, index, live } = Astro.props;
+const List = live ? 'ul' : 'div';
+const Item = live ? 'li' : 'div';
+const Quote = live ? 'figure' : 'div';
+const Said = live ? 'blockquote' : 'div';
+const By = live ? 'figcaption' : 'div';
+---
+
+<div class="wshow" data-show={index} hidden={index !== 0}>
+  <div class="wframe">
+    <div class="wframe__bar">
+      <span class="wframe__dots"><span></span><span></span><span></span></span>
+      <span class="micro wframe__host">{siteHost(p)}</span>
+    </div>
+    <div class="wframe__view">
+      {p.shots.map((s, k) => (
+        <div class="wshot" data-shot={k} hidden={k !== 0}>
+          {s.src ? (
+            <img src={s.src} alt={live ? (s.alt ?? '') : ''} loading="lazy" decoding="async" />
+          ) : (
+            <span class="spec wshot__ph">[screenshot · {s.label}]</span>
+          )}
+        </div>
+      ))}
+    </div>
+  </div>
+
+  {p.shots.length > 1 && (
+    <div class="wthumbs" role={live ? 'group' : undefined} aria-label={live ? `Screens of ${p.name}` : undefined}>
+      {p.shots.map((s, k) => {
+        const inner = s.src ? <img src={s.src} alt="" loading="lazy" decoding="async" /> : <span class="micro wthumb__ph">{s.label}</span>;
+        return live ? (
+          <button
+            class:list={['wthumb', k === 0 && 'on']}
+            type="button"
+            aria-pressed={k === 0 ? 'true' : 'false'}
+            aria-label={`Show the ${s.label} screen`}
+            data-shot-btn={k}
+          >{inner}</button>
+        ) : (
+          <div class:list={['wthumb', k === 0 && 'on']}>{inner}</div>
+        );
+      })}
+    </div>
+  )}
+
+  {p.kpis.length > 0 && (
+    <List class="wkpis">
+      {p.kpis.slice(0, 3).map((k) => (
+        <Item class="wkpi">
+          <span class="display-m wkpi__v">{k.value}</span>
+          <span class="wkpi__l">{k.label}</span>
+        </Item>
+      ))}
+    </List>
+  )}
+
+  <div class="wout">
+    <p class="seam-eyebrow">what changed for the client</p>
+    <p class="body wout__t">{p.outcome.text}</p>
+    {p.outcome.quote && (
+      <Quote class="wquote">
+        <Said class="wquote__q">“{p.outcome.quote}”</Said>
+        {p.outcome.by && <By class="spec wquote__by">{p.outcome.by}</By>}
+      </Quote>
+    )}
+  </div>
+</div>
+
+<style>
+  .wshow {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    border-radius: var(--radius-l);
+    background: var(--surface-raised);
+    box-shadow: var(--shadow-lift);
+  }
+
+  .wframe { border: var(--stroke-hair) solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
+  .wframe__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: 32px;
+    padding: 0 14px;
+    border-bottom: var(--stroke-hair) solid var(--line);
+    background: var(--surface);
+  }
+  .wframe__dots { display: flex; gap: 6px; }
+  .wframe__dots span { width: 9px; height: 9px; border-radius: 50%; border: var(--stroke-hair) solid var(--ink-muted); }
+  .wframe__host {
+    flex: 1;
+    min-width: 0;
+    margin-right: 39px; /* the dots' width, so the address sits centred */
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink-muted);
+  }
+  .wframe__view { position: relative; aspect-ratio: 16 / 10; }
+
+  .wshot,
+  .wthumb {
+    background: repeating-linear-gradient(135deg, var(--surface) 0 9px, var(--line) 9px 10px);
+  }
+  .wshot { position: absolute; inset: 0; display: grid; place-items: center; }
+  .wshot img,
+  .wthumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .wshot__ph { color: var(--ink-muted); padding: 0 var(--space-4); text-align: center; }
+
+  .wthumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+  .wthumb {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 10;
+    min-height: var(--hit-min);
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: var(--stroke-hair) solid var(--line);
+    border-radius: var(--radius-s);
+    color: var(--ink-muted);
+    transition: border-color 180ms ease;
+  }
+  /* Selected: a 2px ring drawn inside, so the thumbnail keeps its size. */
+  .wthumb.on { outline: 2px solid var(--line-strong); outline-offset: -2px; color: var(--ink); }
+  button.wthumb:hover { border-color: var(--line-strong); }
+  button.wthumb:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .wthumb__ph { padding: 0 var(--space-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+  .wkpis {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wkpi {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-4) 18px;
+    border: var(--stroke-hair) solid var(--line);
+    border-radius: var(--radius-m);
+  }
+  .wkpi__v { font-weight: 800; overflow-wrap: break-word; }
+  .wkpi__l { font-size: 14px; line-height: 1.4; color: var(--ink-muted); }
+
+  .wout { display: flex; flex-direction: column; gap: var(--space-2); }
+  .wout__t { margin: 0; max-width: 40em; }
+  .wquote { margin: var(--space-1) 0 0; display: flex; flex-direction: column; gap: var(--space-1); }
+  .wquote__q { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-muted); }
+  .wquote__by { color: var(--ink-muted); }
+
+  @media (max-width: 720px) {
+    .wshow { padding: var(--space-4); gap: var(--space-4); }
+    .wkpis { grid-template-columns: minmax(0, 1fr); }
+    .wthumb__ph { display: none; }
+  }
+</style>

@@ -1,0 +1,302 @@
+---
+import ModeSwitch from '../blueprint/ModeSwitch.astro';
+import type { Mode } from '../blueprint/mode';
+import { nav, site } from '../../data/site';
+import { ISLAND } from '../../scripts/glass-optics';
+
+/**
+ * Sticky site header. It sits outside the seam layers and follows the mode
+ * (data-follow-mode): SeamView flips its data-theme when the page swaps sides.
+ * At the top it is part of the ground; scrolled, it gathers into a floating glass island
+ * (header-glass.ts). The outer height never changes, so nothing below it moves.
+ */
+interface Props {
+  /** True on the home page: links are in-page anchors. Elsewhere they point back to /. */
+  home?: boolean;
+  /** Render the view controls (the docked Served | Blueprint switch). Only on pages with a SeamView. */
+  modeSwitch?: boolean;
+  /** The side of the page under it (a build page is blueprint). On the home page SeamView flips it. */
+  theme?: Mode;
+}
+
+const { home = false, modeSwitch = false, theme = 'served' } = Astro.props;
+const base = home ? '' : '/';
+---
+
+<header class="hdr" data-theme={theme} data-follow-mode data-site-header>
+  <div class="seam-header hdr__in" data-island>
+    <a class="seam-wordmark" href={home ? '#top' : '/'} data-island-mark>{site.name}</a>
+    <div class="hdr__r" data-island-r>
+      <nav class="seam-nav hdr__nav" aria-label="Main" data-nav>
+        {/* One pill marks the section in view and travels between items (nav-pill.ts). It carries
+            a copy of the labels in the inverse colour, clipped to itself, so text it passes stays readable. */}
+        {home && (
+          <span class="hdr__pill" data-pill aria-hidden="true">
+            <span class="hdr__pill-copy" data-pill-copy>{nav.map((item) => <span>{item.label}</span>)}</span>
+          </span>
+        )}
+        {nav.map((item) => <a href={`${base}#${item.id}`}>{item.label}</a>)}
+      </nav>
+      {modeSwitch && (
+        <div class="hdr__ctl">
+          <ModeSwitch />
+        </div>
+      )}
+    </div>
+    {/* Blueprint side: the island is a drawing, not glass. Its real size, read live by header-glass.ts. */}
+    <div class="hdr__bp" aria-hidden="true">
+      <span class="seam-spec seam-spec--tag hdr__tag">&lt;SiteHeader /&gt; · sticky · top <span data-bp="top">10</span></span>
+      <span class="hdr__dim hdr__dim--w"><span class="seam-spec" data-bp="w">w 0</span></span>
+      <span class="hdr__dim hdr__dim--h"><span class="seam-spec" data-bp="h">h 0</span></span>
+      <span class="seam-spec seam-spec--quiet hdr__note" data-bp="note">r 0 · pad 0</span>
+      {/* The pill's live numbers, under the width line. Only while it moves (nav-pill.ts sets data-live). */}
+      {home && (
+        <span class="hdr__info" data-pill-info>
+          {[0, 1].map((i) => <span class="spec hdr__info-line" style={`--i: ${i}`} data-pill-line={i}></span>)}
+        </span>
+      )}
+    </div>
+  </div>
+  {/* Island optics (Chromium): bend the backdrop at the rim, then frost it. header-glass.ts sizes
+      the filter and its map to the island. */}
+  <svg class="hdr__defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter
+      id="hdr-glass-refract"
+      x="0"
+      y="0"
+      width="1"
+      height="1"
+      filterUnits="userSpaceOnUse"
+      primitiveUnits="userSpaceOnUse"
+      color-interpolation-filters="sRGB"
+    >
+      <feImage data-island-map x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map" />
+      <feDisplacementMap in="SourceGraphic" in2="map" scale={ISLAND.mapScale} xChannelSelector="R" yChannelSelector="G" result="bent" />
+      <feGaussianBlur in="bent" stdDeviation={ISLAND.blur} edgeMode="duplicate" result="frost" />
+      <feColorMatrix in="frost" type="saturate" values={String(ISLAND.saturate)} />
+    </filter>
+  </svg>
+</header>
+
+<script>
+  import '../../scripts/header-glass';
+  import '../../scripts/nav-pill';
+</script>
+
+<style>
+  /* The outer box keeps one height (14 + 44 + 14 at the top, 10 + 4 + 44 + 4 + 10 scrolled): margin
+     and padding trade places over the same duration and easing, so the page under it never jumps. */
+  .hdr {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    /* Contains the island's margins: they must not collapse through and change the header height. */
+    display: flow-root;
+    /* Annotations never widen the page; vertically they may hang below the header. */
+    overflow-x: clip;
+    background: var(--surface);
+    color: var(--ink);
+    transition: background-color 300ms ease, color 300ms ease;
+  }
+  .hdr[data-scrolled] { background-color: transparent; }
+  .hdr__defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  .hdr__in {
+    --island-gap: var(--space-4);
+    --island-pad-l: 24px;
+    --island-pad-r: 6px;
+    --island-t: 420ms;
+    --glx: -0.6;
+    --gly: -0.8;
+    position: relative;
+    max-width: min(var(--grid-max), 100%);
+    margin: 0 auto;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    box-shadow: none;
+    transition:
+      max-width var(--island-t) var(--ease-out),
+      margin var(--island-t) var(--ease-out),
+      padding var(--island-t) var(--ease-out),
+      gap var(--island-t) var(--ease-out),
+      border-radius var(--island-t) var(--ease-out),
+      background-color 300ms ease,
+      box-shadow 300ms ease;
+  }
+  /* Rim light, the hero disc's: a glint on the edge facing the light, a softer counter-edge. */
+  .hdr__in::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow:
+      inset calc(var(--glx) * 1.6px) calc(var(--gly) * 1.6px) 0 var(--island-glint),
+      inset calc(var(--glx) * -1.2px) calc(var(--gly) * -1.2px) 0 var(--island-sheen),
+      inset 0 0 0 1px var(--glass-edge);
+    transition: opacity 300ms ease;
+  }
+
+  .hdr[data-scrolled] .hdr__in {
+    max-width: min(var(--island-w, var(--grid-max)), calc(100% - 2 * var(--space-6)));
+    margin-block: 10px;
+    padding: 4px var(--island-pad-r) 4px var(--island-pad-l);
+    gap: var(--space-3) var(--island-gap);
+    background-color: var(--island-fill);
+    box-shadow: var(--island-lift);
+    -webkit-backdrop-filter: blur(14px) saturate(1.6);
+    backdrop-filter: blur(14px) saturate(1.6);
+  }
+  .hdr[data-scrolled] .hdr__in[data-optics='refract'] {
+    -webkit-backdrop-filter: url(#hdr-glass-refract);
+    backdrop-filter: url(#hdr-glass-refract);
+  }
+  .hdr[data-scrolled] .hdr__in::after { opacity: 1; }
+
+  /* Blueprint: no glass. A flat navy drawing with a wire outline and its measurements around it. */
+  .hdr[data-theme='blueprint'][data-scrolled] .hdr__in,
+  .hdr[data-theme='blueprint'][data-scrolled] .hdr__in[data-optics='refract'] {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .hdr[data-theme='blueprint'] .hdr__in::after { display: none; }
+
+  .hdr__bp {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
+  .hdr[data-theme='blueprint'][data-scrolled] .hdr__bp { opacity: 1; transition-delay: var(--island-t); }
+  /* Text labels sit on the ground colour so page content scrolling under them never tangles with them. */
+  .hdr__tag, .hdr__note { padding: 3px 6px; background: var(--surface); }
+  .hdr__tag { position: absolute; right: calc(100% + var(--space-4)); top: 50%; transform: translateY(-50%); }
+  .hdr__note { position: absolute; left: calc(100% + 78px); top: 50%; transform: translateY(-50%); }
+  /* Dimension lines: a measure line with end ticks, value pill on it. */
+  .hdr__dim { position: absolute; display: block; }
+  .hdr__dim::before { content: ''; position: absolute; background: var(--measure); }
+  .hdr__dim--w {
+    left: 0; right: 0; top: calc(100% + 8px); height: 9px;
+    border-left: 1px solid var(--measure); border-right: 1px solid var(--measure);
+  }
+  .hdr__dim--w::before { left: 0; right: 0; top: 4px; height: 1px; }
+  .hdr__dim--w > .seam-spec { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+  .hdr__dim--h {
+    left: calc(100% + 10px); top: 0; bottom: 0; width: 9px;
+    border-top: 1px solid var(--measure); border-bottom: 1px solid var(--measure);
+  }
+  .hdr__dim--h::before { top: 0; bottom: 0; left: 4px; width: 1px; }
+  .hdr__dim--h > .seam-spec { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); }
+
+  /* Travelling pill. nav-pill.ts writes its box (--px, --pw, --py, --ph) every frame it moves. */
+  .hdr__nav { position: relative; }
+  .hdr__pill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    width: var(--pw, 0px);
+    height: var(--ph, 44px);
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(var(--px, 0px), var(--py, 0px)) scale(0.6);
+    transition: opacity 200ms ease, transform 0ms;
+  }
+  .hdr__pill[data-on] { opacity: 1; transform: translate(var(--px, 0px), var(--py, 0px)); }
+  .hdr__pill[data-enter] { animation: hdr-pill-in 520ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes hdr-pill-in {
+    from { transform: translate(var(--px, 0px), var(--py, 0px)) scale(0.6); }
+    to { transform: translate(var(--px, 0px), var(--py, 0px)) scale(1); }
+  }
+  .hdr__pill-copy {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 44px;
+    transform: translate(calc(-1 * var(--px, 0px)), calc(-1 * var(--py, 0px)));
+    color: var(--surface);
+    font: 500 14px/1 var(--font-text);
+  }
+  .hdr__pill-copy > span {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  /* Blueprint: the pill is a redline drawing of itself, the real labels show through. */
+  .hdr[data-theme='blueprint'] .hdr__pill { background: transparent; border: 1px dashed var(--measure); }
+  .hdr[data-theme='blueprint'] .hdr__pill-copy { display: none; }
+
+  /* Motion readout, in a row: strings settle in left to right while the pill moves, and drift out after it rests. */
+  .hdr__info {
+    position: absolute;
+    left: 50%;
+    top: calc(100% + 36px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--page-x));
+    transform: translateX(-50%);
+  }
+  .hdr__info-line {
+    padding: 2px 6px;
+    background: var(--surface);
+    color: var(--wire);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity 320ms ease calc(var(--i) * 30ms), transform 420ms var(--ease-out) calc(var(--i) * 30ms);
+  }
+  .hdr__info-line:first-child { color: var(--measure); }
+  .hdr__info-line:empty { display: none; }
+  .hdr__info[data-live] .hdr__info-line {
+    opacity: 1;
+    transform: none;
+    transition: opacity 260ms ease calc(var(--i) * 70ms), transform 360ms var(--ease-out) calc(var(--i) * 70ms);
+  }
+
+  .hdr__r { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+  .hdr__ctl { display: flex; align-items: center; gap: var(--space-2); }
+
+  @media (max-width: 720px) {
+    .hdr__in {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: center;
+      row-gap: var(--space-1);
+      padding-block: 10px;
+      border-radius: var(--radius-l);
+    }
+    .hdr[data-scrolled] .hdr__in {
+      max-width: calc(100% - 2 * var(--space-2));
+      margin-block: 6px;
+      padding: 4px var(--space-2) 4px var(--space-4);
+      row-gap: var(--space-1);
+    }
+    .hdr__r { display: contents; }
+    .hdr__tag, .hdr__note, .hdr__dim--h { display: none; }
+    .hdr__in :global(.seam-wordmark) { font-size: 20px; }
+    .hdr__in :global(.seam-nav) { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; margin: 0 -10px; }
+    .hdr__in :global(.seam-nav a) { padding: 0 10px; }
+  }
+
+  /* Side annotations need room beside the island (with the docked switch it is ~830 wide). */
+  @media (max-width: 1360px) {
+    .hdr__tag, .hdr__note { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hdr__in { --island-t: 0ms; }
+    .hdr__pill[data-enter] { animation: none; }
+  }
+</style>

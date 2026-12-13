@@ -1,0 +1,15 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+/** Tech chip. `dot` marks the lead technology in a row (one per row at most). */
+interface Props extends HTMLAttributes<'span'> {
+  dot?: boolean;
+  version?: string;
+}
+
+const { dot = false, version, class: className, ...attrs } = Astro.props;
+---
+
+<span class:list={['seam-chip', className]} {...attrs}>
+  {dot && <span class="seam-chip__dot" aria-hidden="true"></span>}<slot />{version && <span class="seam-chip__ver">{version}</span>}
+</span>

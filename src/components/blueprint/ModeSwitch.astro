@@ -1,0 +1,99 @@
+---
+import Icon from '../seam/Icon.astro';
+
+/**
+ * Served | Blueprint toggle for the header, plus the button that brings the
+ * inspector lens back. Only render it on a page that has a SeamView.
+ *
+ * By default the switch lives on the lens itself (SeamView). This header copy
+ * shows only when the visitor docks the lens (html[data-lens="docked"], see
+ * view-prefs.ts). It ships hidden and shows itself once a <seam-view> is on the
+ * page, so it is never a dead control without JavaScript.
+ */
+---
+
+<div class="mswitch" data-mode-switch hidden>
+  <div class="mode" role="group" aria-label="View">
+    <button class="mode-b on" type="button" aria-pressed="true" data-mode-option="served">Served</button>
+    <button class="mode-b" type="button" aria-pressed="false" data-mode-option="blueprint">Blueprint</button>
+  </div>
+  <button class="undock" type="button" data-lens-undock aria-label="Bring back the inspector lens" title="Bring back the inspector lens">
+    <Icon name="lens" />
+  </button>
+</div>
+
+<script>
+  import type { Mode } from './mode';
+  import { onModeChange, requestMode } from '../../scripts/seam-events';
+  import { setPref } from '../../scripts/view-prefs';
+
+  const groups = document.querySelectorAll<HTMLElement>('[data-mode-switch]');
+  const options = document.querySelectorAll<HTMLButtonElement>('[data-mode-option]');
+
+  if (document.querySelector('seam-view')) {
+    groups.forEach((g) => (g.hidden = false));
+    options.forEach((btn) =>
+      btn.addEventListener('click', () => {
+        // The flood starts from the button that was pressed.
+        const r = btn.getBoundingClientRect();
+        requestMode(btn.dataset.modeOption as Mode, { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+      }),
+    );
+    onModeChange((mode) => {
+      options.forEach((btn) => {
+        const on = btn.dataset.modeOption === mode;
+        btn.classList.toggle('on', on);
+        btn.setAttribute('aria-pressed', String(on));
+      });
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-lens-undock]').forEach((btn) =>
+      btn.addEventListener('click', () => setPref('lens', true)),
+    );
+  }
+</script>
+
+<style>
+  .mswitch { display: inline-flex; align-items: center; gap: var(--space-2); }
+  .mswitch[hidden],
+  :global(html:not([data-lens="docked"])) .mswitch { display: none; }
+  .mode {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: var(--stroke-hair) solid var(--line-strong);
+    border-radius: var(--radius-pill);
+  }
+  .mode-b {
+    min-height: 38px;
+    min-width: var(--hit-min);
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: transparent;
+    color: var(--ink);
+    font: 600 14px/1 var(--font-text);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .mode-b:hover { background: var(--line); }
+  .mode-b.on { background: var(--ink); color: var(--surface); }
+  .undock {
+    display: grid;
+    place-items: center;
+    width: var(--hit-min);
+    height: var(--hit-min);
+    padding: 0;
+    border: var(--stroke-hair) solid var(--line-strong);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    transition: background-color 180ms ease;
+  }
+  .undock:hover { background: var(--line); }
+  .mode-b:focus-visible,
+  .undock:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+  @media (max-width: 720px) {
+    .mode-b { padding: 0 12px; }
+  }
+</style>

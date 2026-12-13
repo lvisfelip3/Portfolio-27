@@ -1,0 +1,32 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import type { Mode } from '../blueprint/mode';
+import type { IconName } from './icons';
+import Icon from './Icon.astro';
+
+/**
+ * Underlined text link for either side.
+ * served: `<a href>`. blueprint: the same text as a `<span>`, optionally ringed by a hit annotation.
+ * Extra attributes (data-*, hidden) land on the outermost element on both sides,
+ * so scripts can address the twins with one selector.
+ */
+interface Props extends HTMLAttributes<'a'> {
+  mode: Mode;
+  href: string;
+  icon?: IconName;
+  hit?: string;
+}
+
+const { mode, href, icon, hit, class: className, ...attrs } = Astro.props;
+---
+
+{mode === 'served' ? (
+  <a class:list={['seam-link', className]} href={href} {...attrs}><slot />{icon && <Icon name={icon} />}</a>
+) : hit ? (
+  <span class="seam-hit" {...attrs}>
+    <span class:list={['seam-link', className]}><slot />{icon && <Icon name={icon} />}</span>
+    <span class="seam-spec">{hit}</span>
+  </span>
+) : (
+  <span class:list={['seam-link', className]} {...attrs}><slot />{icon && <Icon name={icon} />}</span>
+)}

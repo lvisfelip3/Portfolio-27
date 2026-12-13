@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SeamView from '../../components/blueprint/SeamView.astro';
+import SiteHeader from '../../components/sections/SiteHeader.astro';
+import SiteFooter from '../../components/sections/SiteFooter.astro';
+import BuildIntro from '../../components/sections/BuildIntro.astro';
+import BuildLayers from '../../components/sections/BuildLayers.astro';
+import BuildOutro from '../../components/sections/BuildOutro.astro';
+import { projects, type Project } from '../../data/projects';
+import { site } from '../../data/site';
+
+/**
+ * "How it's built": one page per project, two sides like the home page. Served tells the business
+ * decisions behind each layer; blueprint opens the layer stack as you scroll (build-page.ts).
+ */
+export function getStaticPaths() {
+  return projects.map((project) => ({ params: { slug: project.slug }, props: { project } }));
+}
+
+interface Props {
+  project: Project;
+}
+
+const { project } = Astro.props;
+---
+
+<BaseLayout title={`How ${project.name} is built · ${site.name}`} description={project.line} twin>
+  <SiteHeader modeSwitch />
+  <SeamView sections={[BuildIntro, BuildLayers, BuildOutro]} footer={SiteFooter} props={{ project }} intro={false} />
+  <script type="application/json" data-build-project set:html={JSON.stringify(project)}></script>
+  <script>
+    import '../../scripts/build-page';
+  </script>
+</BaseLayout>

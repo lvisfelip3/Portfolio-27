@@ -1,0 +1,152 @@
+/*
+ * Seam tokens. The only file in the project allowed to hold raw colour values.
+ * Source: the Seam design system (tokens.json). Seam names the finished side
+ * "ready"; this project calls it "served". Same values, one name per concept.
+ *
+ * Every layer that paints a side carries its own data-theme, so tokens resolve
+ * per layer, never per page.
+ */
+
+:root,
+[data-theme="served"] {
+  --surface: #f4f1eb;
+  --surface-raised: #ffffff;
+  --surface-other: #0a1330;
+  --ink: #111014;
+  --ink-muted: #55525c;
+  --line: #ddd8ce;
+  --line-strong: #111014;
+  --grid: rgba(17, 16, 20, 0.06);
+  --wire: #6e6a78;
+  --wire-other: #7fa2ff;
+  --signal: #ef3054;
+  --on-signal: #111014;
+  --flare: #fd3e81;
+  --on-flare: #111014;
+  --measure: #c21839;
+  --on-measure: #ffffff;
+  --focus: #111014;
+  --shape-a: var(--signal);
+  --on-shape-a: #f4f1eb;
+  --shape-b: #111014;
+  --on-shape-b: #fd3e81;
+  --shape-c: var(--flare);
+  --on-shape-c: #111014;
+  --shadow-lift: 0 24px 60px -24px rgba(17, 16, 20, 0.35);
+  /* Hero glass disc rim: light catching the edge, a softer counter-edge, a bloom, an ink hairline. */
+  --glass-glint: rgba(255, 255, 255, 0.8);
+  --glass-sheen: rgba(255, 255, 255, 0.35);
+  --glass-bloom: rgba(255, 255, 255, 0.7);
+  --glass-edge: rgba(17, 16, 20, 0.12);
+  /* Blueprint drawing of the disc body. */
+  --glass-fill: rgba(239, 48, 84, 0.1);
+  /* Header island (scrolled): paper frost over the bent backdrop, a soft lift, the disc's rim light. */
+  --island-fill: rgba(244, 241, 235, 0.42);
+  --island-lift: 0 12px 32px -14px rgba(17, 16, 20, 0.3);
+  --island-glint: var(--glass-glint);
+  --island-sheen: var(--glass-sheen);
+}
+
+[data-theme="blueprint"],
+/* Before seam-view.ts runs on a page reloaded on the blueprint side (BaseLayout): the header follows. */
+html[data-start="blueprint"] [data-follow-mode] {
+  --surface: #0a1330;
+  --surface-raised: #0f1b45;
+  --surface-other: #f4f1eb;
+  --ink: #e8eeff;
+  --ink-muted: #9db0da;
+  --line: #22346e;
+  --line-strong: #7fa2ff;
+  --grid: rgba(127, 162, 255, 0.14);
+  --wire: #7fa2ff;
+  --wire-other: #6e6a78;
+  --measure: #fd3e81;
+  --on-measure: #0a1330;
+  --focus: #ffffff;
+  --shape-a: var(--signal);
+  --shape-b: #e8eeff;
+  --on-shape-b: #0a1330;
+  --shape-c: var(--flare);
+  --shadow-lift: 0 0 0 1px rgba(127, 162, 255, 0.35);
+  /* Blueprint never uses shadows or glass: the island is a flat navy drawing with a wire outline. */
+  --island-fill: #0a1330;
+  --island-lift: 0 0 0 1px rgba(127, 162, 255, 0.45);
+  --island-glint: transparent;
+  --island-sheen: transparent;
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-24: 96px;
+  --space-36: 144px;
+
+  --radius-0: 0;
+  --radius-s: 4px;
+  --radius-m: 12px;
+  --radius-l: 24px;
+  --radius-pill: 999px;
+
+  --stroke-hair: 1px;
+  --stroke-wire: 1.5px;
+  --stroke-seam: 2px;
+
+  --grid-columns: 12;
+  --grid-gutter: 24px;
+  --grid-max: 1280px;
+  --blueprint-cell: 24px;
+  --seam-default: 46%;
+  --hit-min: 44px;
+
+  /* Page side margin: 48px desktop, 24px at phone width. */
+  --page-x: var(--space-12);
+  /* Written by the header at runtime; used for anchor offsets. */
+  --header-h: 72px;
+
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-text: "Geist Variable", Geist, ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --page-x: var(--space-6);
+  }
+}
+
+/* Type scale. Display sizes are fluid between the phone and desktop values in Seam. */
+.display-xl {
+  font-family: var(--font-display);
+  font-size: clamp(64px, 9.72vw, 140px);
+  line-height: 0.92;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+.display-l {
+  font-family: var(--font-display);
+  font-size: clamp(44px, 5vw, 72px);
+  line-height: 0.95;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+.display-m {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 2.5vw, 36px);
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.lede { font-family: var(--font-text); font-size: 20px; line-height: 1.5; font-weight: 400; }
+.body { font-family: var(--font-text); font-size: 16px; line-height: 1.55; font-weight: 400; }
+.label { font-family: var(--font-text); font-size: 14px; line-height: 1.2; font-weight: 600; }
+.spec { font-family: var(--font-mono); font-size: 12px; line-height: 1.4; font-weight: 500; letter-spacing: 0.02em; }
+.code { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.75; font-weight: 400; }
+.micro { font-family: var(--font-mono); font-size: 11px; line-height: 1.2; font-weight: 500; letter-spacing: 0.02em; }

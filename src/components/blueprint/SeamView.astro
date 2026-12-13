@@ -1,0 +1,220 @@
+---
+import Icon from '../seam/Icon.astro';
+import type { TwinComponent } from './mode';
+
+/**
+ * SeamView: one page, two sides.
+ *
+ * Renders every section twice from the same component: once with
+ * mode="served" (the real, interactive page) and once with mode="blueprint"
+ * (the drawing of it), stacked in two layers that share one geometry. The
+ * inspector lens, a diamond, reveals one side through the other: drag it to
+ * look, click it to turn the whole page over. When the lens pref is off
+ * (docked), the Served | Blueprint switch shows in the header instead (ModeSwitch).
+ * Logic lives in src/scripts/seam-view.ts.
+ *
+ * Contract for every twin section:
+ * - Both modes produce boxes of identical size and position. Blueprint-only
+ *   annotations are absolutely positioned and never take layout space.
+ * - Only the served side has ids, headings, links, buttons and form controls.
+ *   The blueprint side uses p/span/div drawings of them.
+ */
+interface Props {
+  /** Twin sections in page order. Rendered inside <main id="top"> on the served side. */
+  sections: TwinComponent[];
+  /** Optional twin footer, rendered after <main>. */
+  footer?: TwinComponent;
+  /** Lens half-diagonal in px when in use (70 to 380). Capped at 120 on phones. */
+  lensRadius?: number;
+  /** Play the intro sweep over the hero name. Skipped with reduced motion. */
+  intro?: boolean;
+  /** Extra props for every section and the footer, on both sides (a build page passes `{ project }`). */
+  props?: Record<string, unknown>;
+}
+
+const { sections, footer: Footer, lensRadius = 180, intro = true, props = {} } = Astro.props;
+---
+
+<seam-view class="seam-view" data-lens-radius={lensRadius} data-intro={intro ? 'on' : 'off'}>
+  <div class="layers" data-layers>
+    <div class="layer layer--served" data-layer="served" data-theme="served">
+      <main id="top" tabindex="-1">
+        {sections.map((Section) => <Section {...props} mode="served" />)}
+      </main>
+      {Footer && <Footer {...props} mode="served" />}
+    </div>
+
+    <div class="layer layer--blueprint seam-grid-bg" data-layer="blueprint" data-theme="blueprint" aria-hidden="true" inert>
+      {sections.map((Section) => <Section {...props} mode="blueprint" />)}
+      {Footer && <Footer {...props} mode="blueprint" />}
+    </div>
+  </div>
+
+  <div class="loupe" data-loupe>
+    {/* One control. The button itself takes no pointer: its turned square (the diamond) and the
+        flip tab do, so the corners of its box never swallow clicks meant for the page. */}
+    <button
+      class="loupe__hit"
+      type="button"
+      data-lens-move
+      aria-label="Inspector lens. Drag it, or use the arrow keys, to look at the blueprint side. Click it or press Enter to turn the whole page to the blueprint side. Plus and minus change its size."
+    >
+      <span class="loupe__edge" aria-hidden="true"></span>
+      <span class="loupe__dig" aria-hidden="true"></span>
+      <span class="loupe__tab" aria-hidden="true"><Icon name="flip" size={22} class="loupe__flip" /></span>
+    </button>
+    <span class="seam-spec loupe__label" data-lens-label data-v="Drag to inspect · click to flip" aria-hidden="true"></span>
+  </div>
+  <canvas class="depth" data-depth aria-hidden="true"></canvas>
+  <span class="ripple" data-ripple aria-hidden="true"></span>
+  <p class="visually-hidden" role="status" data-lens-status></p>
+</seam-view>
+
+<script>
+  import '../../scripts/seam-view';
+</script>
+
+<style>
+  .seam-view { display: block; }
+  .layers { position: relative; }
+  .layer--served { position: relative; background: var(--surface); }
+  /* Blueprint sits on top and never takes input; the served page underneath keeps every click. */
+  .layer--blueprint {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    overflow: clip;
+    pointer-events: none;
+    clip-path: circle(0px at -400px -400px);
+  }
+  /* Reloaded on the blueprint side (BaseLayout sets html[data-start]): show it whole from the first
+     paint; seam-view.ts then clips it inline and removes the attribute. */
+  :global(html[data-start="blueprint"]) .layer--blueprint { clip-path: none; }
+
+  /* The lens. Hidden until the script positions it. */
+  .loupe {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 40;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 300ms ease;
+  }
+  .seam-view[data-lens] .loupe { opacity: 1; }
+  .loupe__hit {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+    touch-action: none;
+  }
+  /* The diamond: a square of side r·√2, turned 45°. Its border is the lens edge, its outline the focus ring. */
+  .loupe__edge {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 70.71%;
+    height: 70.71%;
+    box-sizing: border-box;
+    border: var(--stroke-seam) solid var(--signal);
+    transform: translate(-50%, -50%) rotate(45deg);
+    cursor: grab;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  .loupe__hit:active .loupe__edge { cursor: grabbing; }
+  /* Shaking the held lens (the depth easter egg): from the second sharp reversal an inner diamond
+     closes toward the centre until it breaks through a level (--dig 0 → 1, set by seam-view.ts). */
+  .loupe__dig {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 70.71%;
+    height: 70.71%;
+    box-sizing: border-box;
+    border: var(--stroke-hair) solid var(--measure);
+    transform: translate(-50%, -50%) rotate(45deg) scale(calc(1 - var(--dig, 0) * 0.92));
+    opacity: min(1, calc(var(--dig, 0) * 4));
+    pointer-events: none;
+  }
+  /* Depth layers (lens-depth.ts): one fixed canvas over both sides, drawn only inside the lens. */
+  .depth {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+  }
+  .loupe__hit:focus-visible { outline: none; }
+  .loupe__hit:focus-visible .loupe__edge { outline: 2px solid var(--focus); outline-offset: 3px; }
+  /* The flip tab sits inside the bottom vertex, so it stays within the diamond at every size. */
+  .loupe__tab {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    width: var(--hit-min);
+    height: var(--hit-min);
+    margin-left: -22px;
+    border-radius: var(--radius-pill);
+    background: var(--signal);
+    color: var(--on-signal);
+    display: grid;
+    place-items: center;
+    cursor: grab;
+    pointer-events: auto;
+    touch-action: none;
+  }
+  /* The flip icon is the page in miniature: solid half served, drawn half blueprint. It shows
+     which way up the page is (mirrored on the blueprint side) and previews the half turn a click
+     makes when the lens is hovered or has keyboard focus. */
+  .loupe__tab :global(.loupe__flip) { transition: transform 420ms var(--ease-out); }
+  .seam-view[data-mode="blueprint"] .loupe__tab :global(.loupe__flip) { transform: rotateY(180deg); }
+  .loupe__hit:hover :global(.loupe__flip),
+  .loupe__hit:focus-visible :global(.loupe__flip) { transform: rotateY(180deg); }
+  .seam-view[data-mode="blueprint"] .loupe__hit:hover :global(.loupe__flip),
+  .seam-view[data-mode="blueprint"] .loupe__hit:focus-visible :global(.loupe__flip) { transform: rotateY(0deg); }
+  /* Docked: no lens at all, except the diamond drawn during a switch. */
+  .seam-view[data-docked] .loupe:not([data-busy]) { display: none; }
+  .seam-view[data-docked] .loupe__tab { display: none; }
+  .loupe__label { position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); }
+  .loupe__label::after { content: attr(data-v); }
+  /* Near a viewport edge the label lines up with the lens's edge instead (data-label-side, seam-view.ts). */
+  .loupe[data-label-side="end"] .loupe__label { left: auto; right: 0; transform: none; }
+  .loupe[data-label-side="start"] .loupe__label { left: 0; transform: none; }
+  .loupe__label, .loupe__tab { transition: opacity 200ms ease; }
+  .loupe[data-busy] .loupe__label,
+  .loupe[data-busy] .loupe__tab,
+  .loupe[data-closed] .loupe__label,
+  .loupe[data-closed] .loupe__tab { opacity: 0; }
+
+  .ripple {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 39;
+    width: 0;
+    height: 0;
+    border: var(--stroke-seam) solid var(--measure);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+  .ripple[data-go] { animation: seam-ripple 900ms var(--ease-out) forwards; }
+  @keyframes seam-ripple {
+    from { width: 0; height: 0; opacity: 0.9; }
+    to { width: var(--rw, 420px); height: var(--rw, 420px); opacity: 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .loupe, .ripple, .loupe__label, .loupe__tab { transition: none; animation: none; }
+    .loupe__tab :global(.loupe__flip) { transition: none; }
+  }
+</style>

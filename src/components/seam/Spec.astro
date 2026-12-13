@@ -1,0 +1,17 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+/**
+ * Redline label. Blueprint side only (plus the build page).
+ * - pill (default): filled measure pill, for values ("96", "r 150").
+ * - quiet: measure-coloured text, for token notes ("ink · #111014 · 16.8 : 1").
+ * - tag: wire-coloured text, for component names ("<Hero />").
+ */
+interface Props extends HTMLAttributes<'span'> {
+  variant?: 'pill' | 'quiet' | 'tag';
+}
+
+const { variant = 'pill', class: className, ...attrs } = Astro.props;
+---
+
+<span class:list={['seam-spec', variant !== 'pill' && `seam-spec--${variant}`, className]} {...attrs}><slot /></span>

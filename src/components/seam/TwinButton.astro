@@ -1,0 +1,37 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import type { Mode } from '../blueprint/mode';
+import type { IconName } from './icons';
+import Icon from './Icon.astro';
+
+/**
+ * A pill button that renders for either side.
+ * served: a real link (`<a href>`), signal or outline.
+ * blueprint: a dashed wire drawing of the same button, same box, not interactive.
+ * `hit` adds the hit-area annotation on the blueprint side only.
+ *
+ * Rule: one signal button per view.
+ */
+interface Props extends HTMLAttributes<'a'> {
+  mode: Mode;
+  href: string;
+  variant?: 'signal' | 'outline';
+  icon?: IconName;
+  hit?: string;
+}
+
+const { mode, href, variant = 'outline', icon, hit, class: className, ...attrs } = Astro.props;
+---
+
+{mode === 'served' ? (
+  <span class="hitw">
+    <a class:list={['seam-btn', variant === 'signal' && 'seam-btn--signal', className]} href={href} {...attrs}>
+      <slot />{icon && <Icon name={icon} />}
+    </a>
+  </span>
+) : (
+  <span class:list={[hit ? 'seam-hit' : 'hitw']}>
+    <span class:list={['seam-btn seam-btn--wire', className]}><slot />{icon && <Icon name={icon} />}</span>
+    {hit && <span class="seam-spec">{hit}</span>}
+  </span>
+)}

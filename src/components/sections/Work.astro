@@ -1,0 +1,198 @@
+---
+import type { Mode } from '../blueprint/mode';
+import SectionHead from '../seam/SectionHead.astro';
+import Spec from '../seam/Spec.astro';
+import TwinLink from '../seam/TwinLink.astro';
+import WorkShow from './WorkShow.astro';
+import WorkSpec from './WorkSpec.astro';
+import { buildHref, leadKpi, projectMeta, projects, stackCounts } from '../../data/projects';
+
+/**
+ * Selected work. The project cards are twins. The panel beside them is not:
+ * served shows the product and the results the client got (WorkShow), blueprint
+ * shows the 3D stack and the technology of every layer (WorkSpec).
+ *
+ * Geometry stays identical because both sides render BOTH panels in one grid
+ * cell, stacked: each side shows its own and keeps the other as an invisible
+ * ghost, so the cell is max(showcase, stack) tall on both sides at every width.
+ */
+interface Props {
+  mode: Mode;
+}
+
+const { mode } = Astro.props;
+const served = mode === 'served';
+const first = projects[0];
+---
+
+<section
+  id={served ? 'work' : undefined}
+  class="wrap sec work"
+  aria-labelledby={served ? 'work-title' : undefined}
+  tabindex={served ? '-1' : undefined}
+>
+  <SectionHead mode={mode} eyebrow="01 · selected work" title="Selected work" id="work-title" />
+
+  {!first ? (
+    <p class="lede work-empty" data-rv>[Add a project in src/data/projects.ts]</p>
+  ) : (
+    <div class="work-grid" data-rv="deal" data-d="1">
+      <div class="plist rel">
+        {!served && <Spec variant="tag" class="pl-tag">&lt;Work /&gt; · the cards stay twins, the panel does not</Spec>}
+        <div class="ptabs" role={served ? 'group' : undefined} aria-label={served ? 'Projects' : undefined}>
+          {projects.map((p, i) =>
+            served ? (
+              <button
+                class:list={['ptab', i === 0 && 'on']}
+                data-rv-i
+                type="button"
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                data-project-tab={i}
+              >
+                <span class="seam-eyebrow">{projectMeta(p, i)}</span>
+                <span class="display-m ptab__t">{p.name}</span>
+                <span class="body ptab__b">{p.line}</span>
+                {p.kpis[0] && <span class="label ptab__m">{leadKpi(p)}</span>}
+              </button>
+            ) : (
+              <div class:list={['ptab', i === 0 && 'on']} data-rv-i data-project-tab-twin={i}>
+                <span class="seam-eyebrow">{projectMeta(p, i)}</span>
+                <span class="display-m ptab__t seam-outline">{p.name}</span>
+                <span class="body ptab__b">{p.line}</span>
+                {p.kpis[0] && <span class="label ptab__m ptab__m--bp">{stackCounts(p)}</span>}
+              </div>
+            ),
+          )}
+        </div>
+        <div class="plinks" data-rv-i>
+          <TwinLink
+            mode={mode}
+            href={first.url ?? '#work'}
+            icon="external"
+            hit="hit ≥ 44"
+            hidden={!first.url}
+            data-project-link="visit"
+          >Visit the site</TwinLink>
+          <TwinLink mode={mode} href={buildHref(first)} icon="arrow-right" data-project-link="build">See how it's built</TwinLink>
+        </div>
+      </div>
+
+      <div class="wcell" data-rv-i data-work-cell={mode}>
+        <div class:list={['wcell__show', !served && 'is-ghost']} aria-hidden={served ? undefined : 'true'}>
+          {projects.map((p, i) => <WorkShow project={p} index={i} live={served} />)}
+        </div>
+
+        <div class:list={['wspec seam-grid-bg', served && 'is-ghost']} aria-hidden={served ? 'true' : undefined}>
+          <div class="wst" data-stack-stage={mode}>
+            {!served && (
+              <>
+                <canvas data-stack-canvas aria-hidden="true"></canvas>
+                <div class="lbls" data-stack-labels aria-hidden="true"></div>
+                <Spec variant="tag" class="wst__tag">&lt;ProjectStack /&gt; · three r187 · ortho</Spec>
+                <span class="spec wst__cap" data-stack-readout></span>
+                <p class="spec wst__status" data-stack-status>loading the 3D stack</p>
+              </>
+            )}
+          </div>
+          {projects.map((p, i) => <WorkSpec project={p} index={i} />)}
+        </div>
+      </div>
+    </div>
+  )}
+
+  {served && first && (
+    <script type="application/json" data-projects set:html={JSON.stringify(projects)}></script>
+  )}
+</section>
+
+<script>
+  import '../../scripts/work';
+</script>
+
+<style>
+  .work-empty { margin: 0; color: var(--ink-muted); }
+  .work-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-12);
+    align-items: start;
+  }
+  .plist { display: flex; flex-direction: column; gap: var(--space-6); }
+  .work :global(.pl-tag) { position: absolute; left: 0; top: -28px; }
+  .ptabs { display: flex; flex-direction: column; gap: var(--space-3); }
+  .ptab {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    width: 100%;
+    margin: 0;
+    padding: 20px var(--space-6);
+    border: var(--stroke-hair) solid var(--line);
+    border-radius: var(--radius-m);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+  button.ptab:hover { border-color: var(--line-strong); }
+  button.ptab:active { background: var(--surface-raised); }
+  .ptab.on { border-color: var(--line-strong); background: var(--surface-raised); }
+  .ptab:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .ptab__t, .ptab__b { display: block; }
+  .ptab__b { color: var(--ink-muted); }
+  /* One line on both sides (served: the lead result, blueprint: the stack counts), so the twins match. */
+  .ptab__m {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 20px;
+    color: var(--ink-muted);
+  }
+  .ptab.on .ptab__m { color: var(--measure); }
+  .ptab__m--bp { font-family: var(--font-mono); font-weight: 500; font-size: 12px; }
+  .plinks { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+
+  /* Both panels share one cell; the cell is as tall as the taller one, on both sides. */
+  .wcell { display: grid; }
+  .wcell > * { grid-area: 1 / 1; min-width: 0; }
+  .is-ghost { visibility: hidden; }
+
+  .wspec {
+    display: flex;
+    flex-direction: column;
+    border: var(--stroke-hair) solid var(--line-strong);
+    border-radius: var(--radius-0);
+  }
+  .wst {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 460px;
+    overflow: hidden;
+    border-bottom: var(--stroke-hair) solid var(--line);
+  }
+  .wst canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lbls { position: absolute; inset: 0; pointer-events: none; }
+  .lbls :global(.lbl) { position: absolute; left: 0; top: 0; transform: translate(-9999px, 0); white-space: nowrap; }
+  .work :global(.wst__tag) { position: absolute; left: 20px; top: 16px; }
+  .wst__cap { position: absolute; left: 20px; bottom: 16px; color: var(--ink-muted); }
+  .wst__status {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    color: var(--ink-muted);
+    pointer-events: none;
+  }
+  .wst__status:empty { display: none; }
+
+
+  @media (max-width: 900px) {
+    .work-grid { grid-template-columns: minmax(0, 1fr); }
+    .wst { min-height: 360px; }
+  }
+</style>

@@ -1,0 +1,405 @@
+---
+import type { Mode } from '../blueprint/mode';
+import Chip from '../seam/Chip.astro';
+import Icon from '../seam/Icon.astro';
+import Measure from '../seam/Measure.astro';
+import Spec from '../seam/Spec.astro';
+import TwinButton from '../seam/TwinButton.astro';
+import { site } from '../../data/site';
+import { GLASS, HOME_D, glassScale } from '../../scripts/hero-glass-config';
+
+interface Props {
+  mode: Mode;
+}
+
+const { mode } = Astro.props;
+---
+
+{mode === 'served' ? (
+  <section
+    class="wrap hero"
+    aria-label="Introduction"
+    data-hero
+    style={`--glass-d: ${GLASS.r * 2}px; --home-d: ${HOME_D}px`}
+  >
+    <div class="hero-in">
+      <h1 class="display-xl hero-name" data-hero-name data-lens-intro data-rv>{site.name}</h1>
+      <div class="rel" data-rv data-d="1">
+        <p class="lede">{site.lede}</p>
+      </div>
+      <div class="btns rel" data-rv data-d="2">
+        <TwinButton mode="served" href="#work" variant="signal" icon="arrow-down">See the work</TwinButton>
+        <TwinButton mode="served" href="#contact" icon="arrow-right">Say hello</TwinButton>
+      </div>
+    </div>
+    {/* The disc's home. The anchor marks where it sits in the hero; the button is the ring itself,
+        fixed, moved by hero-glass.ts (scrolled past the hero it shrinks into the bottom-left corner).
+        Empty, it keeps a dashed outline of the disc and a dot: a place that asks for the disc back. */}
+    <span class="home-at" data-glass-home-at aria-hidden="true"></span>
+    <button type="button" class="glass-home" data-glass-home aria-label="Let the glass disc out">
+      <span class="glass-home__ghost" aria-hidden="true"></span>
+      <span class="glass-home__dot" aria-hidden="true"></span>
+    </button>
+    {/* shape-a is a glass disc, fixed over the whole viewport (hero-glass.ts moves it). Chromium bends
+        what is behind it through the displacement map below; elsewhere it tints it (multiply). */}
+    <svg class="glass-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <filter
+        id="hero-glass-refract"
+        x="0"
+        y="0"
+        width={GLASS.r * 2}
+        height={GLASS.r * 2}
+        filterUnits="userSpaceOnUse"
+        primitiveUnits="userSpaceOnUse"
+        color-interpolation-filters="sRGB"
+      >
+        <feImage data-glass-map x="0" y="0" width={GLASS.r * 2} height={GLASS.r * 2} preserveAspectRatio="none" result="map" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale={GLASS.mapScale} xChannelSelector="R" yChannelSelector="G" result="bent" />
+        <feFlood class="glass-flood" result="tint" />
+        <feBlend in="tint" in2="bent" mode="multiply" />
+      </filter>
+    </svg>
+    <span class="glass glass-lens" data-glass-lens aria-hidden="true"></span>
+    <span class="glass glass-rim" data-glass-rim aria-hidden="true"></span>
+    <button
+      type="button"
+      class="glass glass-grab"
+      data-glass-grab
+      aria-label="Glass disc. Drag or throw it anywhere on the page, or use the arrow keys to nudge it. Escape sends it home."
+    ></button>
+    {/* Drag hint: a grip badge on the disc, shown by hero-glass.ts when a visitor lingers on the hero
+        without having picked the disc up. Decorative: the disc's button already says it can be dragged. */}
+    <span class="glass-hint" data-glass-hint aria-hidden="true">
+      <span class="glass-hint__ring"></span>
+      <Icon name="grip" size={20} />
+    </span>
+  </section>
+) : (
+  <section class="wrap hero" data-hero-bp>
+    <div class="hero-in">
+      <Spec variant="tag" class="bp-tag">&lt;Hero /&gt;</Spec>
+      <div class="bp-chips">
+        {site.stack.map((s, i) => <Chip dot={i === 0} version={s.version}>{s.name}</Chip>)}
+      </div>
+      <Measure kind="gap" label="96" class="bp-top" />
+      <Measure kind="box" label="h1 · display-xl · 140/0.92 · −4.5%" data-rv>
+        <p class="display-xl hero-name seam-outline">{site.name}</p>
+      </Measure>
+      <div class="rel" data-rv data-d="1">
+        <Measure kind="gap" label="24" class="bp-gap" />
+        <p class="lede">{site.lede}</p>
+        <Spec variant="quiet" class="bp-ink">ink · #111014 · 16.8 : 1</Spec>
+        <Measure kind="dim" label="measure · 30em" class="bp-dim" />
+      </div>
+      <div class="btns rel" data-rv data-d="2">
+        <TwinButton mode="blueprint" href="#work" icon="arrow-down" hit="hit ≥ 44">See the work</TwinButton>
+        <TwinButton mode="blueprint" href="#contact" icon="arrow-right">Say hello</TwinButton>
+        <Spec variant="quiet" class="bp-sig">signal · #ef3054 · on-signal 4.7 : 1</Spec>
+      </div>
+    </div>
+    <div class="bp-glass" aria-hidden="true">
+      <svg class="bp-glass__draw" width="100%" height="100%">
+        <circle class="g-home" data-g="home" cx="870" cy="230" r={HOME_D / 2} />
+        <circle class="g-snap" data-g="snap" cx="870" cy="230" r={HOME_D / 2 + GLASS.home.snap} opacity="0" />
+        {Array.from({ length: 32 }, () => <circle class="g-trail" data-g-trail r="3" opacity="0" />)}
+        {/* Refraction drawn (Chromium only, where the disc really bends): the straight grid is masked
+            inside the disc and redrawn where the displacement map puts it. */}
+        <ellipse class="g-mask" data-g="mask" cx="870" cy="230" rx={GLASS.r} ry={GLASS.r} />
+        <path class="g-warp" data-g="warp" />
+        <ellipse class="g-body" data-g="body" cx="870" cy="230" rx={GLASS.r} ry={GLASS.r} />
+        {GLASS.readout.filter((z) => z.f < 1).map((z, i) => (
+          <ellipse class="g-ring" data-g-ring={z.f} cx="870" cy="230" rx={GLASS.r * z.f} ry={GLASS.r * z.f} opacity={[0.7, 0.5][i]} />
+        ))}
+        <line class="g-radius" data-g="radius" x1="870" y1="230" x2={870 + GLASS.r} y2="230" />
+        <line class="g-acc" data-g="acc" opacity="0" />
+        <line class="g-vel" data-g="vel" opacity="0" />
+        <polygon class="g-head" data-g="head" opacity="0" />
+        <circle class="g-centre" data-g="centre" cx="870" cy="230" r="2.5" />
+      </svg>
+      <Spec class="bp-glass__pin" data-g="vpill">v 0</Spec>
+      <Spec variant="quiet" class="bp-glass__pin" data-g="rlabel">r {GLASS.r}</Spec>
+      <Spec variant="tag" class="bp-glass__pin" data-g="hlabel">home · r {HOME_D / 2}</Spec>
+      <div class="bp-readout spec" data-g="readout">
+        <p class="bp-readout__head"><span>shape-a · glass</span><span data-ro="state">at rest</span></p>
+        <dl>
+          <div><dt>|v|</dt><dd data-ro="speed">0 px/s</dd></div>
+          <div><dt>|a|</dt><dd data-ro="acc">0 px/s²</dd></div>
+          <div><dt>heading</dt><dd data-ro="heading">0°</dd></div>
+          <div><dt>stretch</dt><dd data-ro="stretch">0.0 %</dd></div>
+          <div><dt>bounces</dt><dd data-ro="bounces">0</dd></div>
+          <div><dt>page scroll</dt><dd data-ro="push">0 px/s</dd></div>
+        </dl>
+        <dl class="bp-readout__sep">
+          {GLASS.readout.map((z) => (
+            <div><dt>{z.name} · {z.f.toFixed(2)} r</dt><dd>× {glassScale(z.f).toFixed(2)}</dd></div>
+          ))}
+          <div><dt>optics</dt><dd data-ro="optics">tint</dd></div>
+          <div><dt>restitution</dt><dd>{GLASS.restitution}</dd></div>
+        </dl>
+        <dl class="bp-readout__sep">
+          <div><dt>x, y</dt><dd data-ro="pos">0, 0</dd></div>
+          <div><dt>home</dt><dd data-ro="home">r {HOME_D / 2} · × 1.00</dd></div>
+          <div><dt>viewport</dt><dd data-ro="viewport">0 × 0</dd></div>
+          <div><dt>frame</dt><dd data-ro="frame">0.0 ms</dd></div>
+        </dl>
+        {/* How the served disc is drawn, in order. */}
+        <ol class="bp-readout__sep bp-pipe bp-pipe--refract">
+          <li><span>feImage · map {GLASS.r * 2}²</span></li>
+          <li><span>feDisplacementMap · scale {GLASS.mapScale}</span></li>
+          <li><span>feBlend · multiply signal</span></li>
+        </ol>
+        <ol class="bp-readout__sep bp-pipe bp-pipe--tint">
+          <li><span>mix-blend-mode · multiply signal</span></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+)}
+
+<script>
+  import '../../scripts/hero-glass';
+</script>
+
+<style>
+  .hero { position: relative; overflow: hidden; }
+  .hero-in {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-6);
+    padding: var(--space-24) 0 var(--space-36);
+  }
+  .hero-name { margin: 0; }
+  .lede { margin: 0; max-width: 30em; }
+
+  /* Served: shape-a is the glass disc: three fixed layers (lens, rim, grab) that
+     hero-glass.ts moves together with one transform. z-index 1 keeps it over the served page and
+     under the blueprint layer (2), the header (30) and the lens (40). */
+  @property --glass-pop {
+    syntax: '<number>';
+    inherits: true;
+    initial-value: 1;
+  }
+  .glass-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .glass-flood { flood-color: var(--signal); }
+  .glass {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    width: var(--glass-d);
+    height: var(--glass-d);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(720px, 80px);
+  }
+  /* Fallback optics: tint whatever is behind (ink stays ink, paper turns signal). */
+  .glass-lens { background: var(--signal); mix-blend-mode: multiply; }
+  .glass-lens[data-optics='refract'] {
+    background: none;
+    mix-blend-mode: normal;
+    backdrop-filter: url(#hero-glass-refract);
+  }
+  .glass-rim {
+    --glx: -0.6;
+    --gly: -0.8;
+    box-shadow:
+      inset calc(var(--glx) * 2.2px) calc(var(--gly) * 2.2px) 0 var(--glass-glint),
+      inset calc(var(--glx) * -1.4px) calc(var(--gly) * -1.4px) 0 var(--glass-sheen),
+      inset calc(var(--glx) * 10px) calc(var(--gly) * 10px) 18px -10px var(--glass-bloom),
+      inset 0 0 0 1px var(--glass-edge);
+  }
+  /* Takes no clicks: links under the disc stay usable. The script starts a drag from any
+     non-interactive point inside it. The button is here for focus and the arrow keys. */
+  .glass-grab { padding: 0; border: 0; background: transparent; }
+  .glass-grab:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  /* Drag hint: an ink badge with the grip icon at the disc's centre (hero-glass.ts places it), and a
+     ring that opens out of it on each tug, three times. */
+  .glass-hint {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    width: var(--hit-min);
+    height: var(--hit-min);
+    margin: calc(var(--hit-min) / -2) 0 0 calc(var(--hit-min) / -2);
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--ink);
+    color: var(--surface);
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.6;
+    transition: opacity 180ms ease, scale 180ms ease;
+  }
+  .glass-hint[data-on] {
+    opacity: 1;
+    scale: 1;
+    transition: opacity 260ms ease, scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .glass-hint__ring {
+    position: absolute;
+    inset: 0;
+    border: var(--stroke-seam) solid var(--ink);
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .glass-hint[data-on] .glass-hint__ring { animation: glass-hint-ring 1.8s ease-out 3; }
+  @keyframes glass-hint-ring {
+    0% { opacity: 0.7; transform: scale(1); }
+    70%, 100% { opacity: 0; transform: scale(2.6); }
+  }
+  /* Falling in, the disc arrives whole: no fade while it crosses the name. */
+  :global(html[data-glass-fall]) .glass { opacity: 1; }
+  :global(html[data-glass-hover] :where(body, body *)) { cursor: grab; }
+  :global(html[data-glass-held] :where(body, body *)) { cursor: grabbing; user-select: none; }
+
+  /* The home: where the disc sits in the hero (anchor), and the ring itself (fixed, under the disc). */
+  .home-at {
+    position: absolute;
+    right: var(--space-24);
+    top: calc(var(--space-16) + var(--space-4));
+    width: var(--home-d);
+    height: var(--home-d);
+    pointer-events: none;
+  }
+  .glass-home {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 1;
+    width: var(--home-d);
+    height: var(--home-d);
+    padding: 0;
+    box-sizing: border-box;
+    border: var(--stroke-wire) solid var(--ink);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+    transform: translate(-999px, -999px);
+    opacity: min(var(--glass-pop), 1);
+  }
+  .glass-home:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  /* Empty: a dashed outline of the disc it waits for, and a dot at its centre. */
+  .glass-home__ghost {
+    position: absolute;
+    inset: 7.5%;
+    box-sizing: border-box;
+    border: var(--stroke-wire) dashed var(--ink-muted);
+    border-radius: 50%;
+    transition: border-color 180ms ease, inset 180ms ease;
+  }
+  .glass-home__dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    border-radius: 50%;
+    background: var(--ink);
+  }
+  /* While the disc is held, the empty home reads as the place to drop it. */
+  :global(html[data-glass-held]:not([data-glass-docked])) .glass-home__ghost { border-color: var(--ink); inset: 3%; }
+  :global(html[data-glass-docked]) .glass-home { cursor: grab; }
+  :global(html[data-glass-docked]) .glass-home__ghost,
+  :global(html[data-glass-docked]) .glass-home__dot { opacity: 0; }
+
+  /* Blueprint: annotations are absolutely positioned so the twin keeps the served geometry. */
+  .hero :global(.bp-tag) { position: absolute; left: 0; top: 32px; }
+  .bp-chips { position: absolute; right: 0; top: 28px; display: flex; gap: var(--space-2); }
+  .hero :global(.bp-top) { position: absolute; left: 592px; top: 0; width: 56px; height: 96px; }
+  .hero :global(.bp-gap) { position: absolute; left: 0; top: -24px; width: 72px; height: 24px; }
+  .hero :global(.bp-dim) { position: absolute; left: 0; right: 0; bottom: -17px; }
+  .hero :global(.bp-dim > .seam-spec) { left: 100%; bottom: -5px; transform: translateX(10px); }
+  .hero :global(.bp-ink) { position: absolute; left: calc(100% + 24px); top: 2px; white-space: nowrap; }
+  .hero :global(.bp-sig) { position: absolute; left: calc(100% + 28px); top: 50%; margin-top: -6px; white-space: nowrap; }
+
+  /* Blueprint: the glass disc as a drawing, fixed like its served twin and moved by hero-glass.ts
+     from the same simulation. The blueprint layer's clip-path still clips it to the lens. */
+  .bp-glass { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  .bp-glass__draw { position: absolute; inset: 0; overflow: visible; }
+  .g-body { fill: var(--glass-fill); stroke: var(--measure); stroke-width: var(--stroke-wire); }
+  .g-mask { fill: var(--surface); }
+  /* Liquid split (made by hero-glass.ts, so :global): droplets, and the cohesion field's line. */
+  .bp-glass :global(.g-drop) { fill: var(--glass-fill); stroke: var(--measure); stroke-width: var(--stroke-wire); }
+  .bp-glass :global(.g-field) { fill: none; stroke: var(--measure); stroke-width: var(--stroke-hair); stroke-dasharray: 4 3; }
+  .g-warp { fill: none; stroke: var(--wire); stroke-width: var(--stroke-hair); opacity: 0.55; }
+  .bp-glass:not([data-optics='refract']) :is(.g-mask, .g-warp, .bp-pipe--refract),
+  .bp-glass[data-optics='refract'] .bp-pipe--tint { display: none; }
+  .bp-pipe { list-style: none; padding-left: 0; display: grid; gap: 2px; }
+  .bp-pipe li { display: flex; align-items: center; gap: var(--space-2); color: var(--ink); }
+  /* Each stage feeds the next: an arrow in front of every stage after the first. */
+  .bp-pipe li + li { padding-left: 16px; position: relative; }
+  .bp-pipe li + li::before { content: '↓'; position: absolute; left: 0; color: var(--measure); }
+  .g-ring { fill: none; stroke: var(--wire); stroke-width: var(--stroke-hair); stroke-dasharray: 3 4; }
+  .g-radius { stroke: var(--measure); stroke-width: var(--stroke-hair); stroke-dasharray: 3 3; }
+  .g-acc { stroke: var(--wire); stroke-width: var(--stroke-seam); }
+  .g-vel { stroke: var(--measure); stroke-width: var(--stroke-seam); }
+  .g-head, .g-centre, .g-trail { fill: var(--measure); }
+  .g-home { fill: none; stroke: var(--wire); stroke-width: var(--stroke-wire); stroke-dasharray: 6 5; }
+  .g-snap { fill: none; stroke: var(--measure); stroke-width: var(--stroke-hair); stroke-dasharray: 2 4; transition: opacity 180ms ease; }
+  .hero :global(.bp-glass__pin) { position: absolute; left: 0; top: 0; transform: translate(882px, 210px); }
+
+  .bp-readout {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 236px;
+    box-sizing: border-box;
+    padding: var(--space-3) 14px;
+    background: var(--surface-raised);
+    border: var(--stroke-hair) solid var(--line-strong);
+    color: var(--ink-muted);
+    line-height: 1.7;
+    transform: translate(1044px, 120px);
+  }
+  .bp-readout__head { margin: 0 0 var(--space-1); display: flex; justify-content: space-between; color: var(--measure); }
+  .bp-readout dl { margin: 0; }
+  .bp-readout dl > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+  .bp-readout dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .bp-readout__sep { border-top: var(--stroke-hair) solid var(--line); margin-top: 6px !important; padding-top: var(--space-1); }
+
+  /* Called home, the disc is put away: the blueprint keeps its outline in the ring and drops the
+     data about it (readout, labels, vectors, zones, trail). It comes back when the disc is let out. */
+  .bp-readout, .g-ring, .g-radius, .g-centre, .g-trail, .g-vel, .g-head, .g-acc, .g-mask, .g-warp,
+  .hero :global(.bp-glass__pin) { transition: visibility 0s linear 0s, opacity 240ms ease; }
+  :global(html[data-glass="home"]) .bp-readout,
+  :global(html[data-glass-docked]) .bp-readout,
+  :global(html[data-glass="home"]) :is(.g-ring, .g-radius, .g-centre, .g-trail, .g-vel, .g-head, .g-acc, .g-mask, .g-warp),
+  :global(html[data-glass-docked]) :is(.g-ring, .g-radius, .g-centre, .g-trail, .g-vel, .g-head, .g-acc, .g-mask, .g-warp),
+  :global(html[data-glass="home"]) .hero :global(.bp-glass__pin),
+  :global(html[data-glass-docked]) .hero :global(.bp-glass__pin) {
+    visibility: hidden;
+    opacity: 0 !important;
+    transition: visibility 0s linear 240ms, opacity 240ms ease;
+  }
+
+  @media (max-width: 1100px) {
+    .glass, .glass-home, .glass-hint, .bp-glass, .bp-chips { display: none; }
+  }
+  /* First load (entry.ts): the disc and its home are hidden until hero-glass.ts lets them pop in
+     after the hero copy. --glass-pop eases 0 → 1 with an overshoot; hero-glass.ts folds it into
+     the disc's transform. */
+  :global(html) {
+    --glass-pop: 1;
+    transition: --glass-pop 460ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  :global(html[data-glass-wait]) { --glass-pop: 0; transition: none; }
+  .glass, .bp-glass { opacity: min(var(--glass-pop), 1); }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html) { transition: none; }
+    .glass-home__ghost, .g-snap { transition: none; }
+    .glass-hint, .glass-hint[data-on] { transition: opacity 180ms ease; scale: 1; }
+    .glass-hint[data-on] .glass-hint__ring { animation: none; }
+  }
+  @media (max-width: 900px) {
+    .hero :global(.bp-ink), .hero :global(.bp-sig), .hero :global(.bp-dim > .seam-spec), .hero :global(.bp-top) { display: none; }
+  }
+  @media (max-width: 720px) {
+    .hero-in { padding: 72px 0 120px; }
+  }
+</style>

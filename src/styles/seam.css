@@ -1,0 +1,128 @@
+/*
+ * Seam component classes, ported from the Seam bundle. Every class is
+ * prefixed seam-. Read tokens only; never hard-code a colour here.
+ */
+
+[data-theme] { color: var(--ink); }
+
+.seam-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.seam-stack { display: flex; flex-direction: column; gap: var(--space-4); }
+.seam-grid-bg {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: var(--blueprint-cell) var(--blueprint-cell);
+}
+.seam-eyebrow { margin: 0; font: 500 12px/1.4 var(--font-mono); letter-spacing: 0.02em; color: var(--ink-muted); }
+.seam-outline { color: transparent; -webkit-text-stroke: var(--stroke-hair) var(--wire); }
+.seam-skeleton { display: block; height: 10px; border-radius: 3px; background: var(--line); }
+.seam-icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: var(--stroke-wire); stroke-linecap: round; stroke-linejoin: round; }
+.seam-icon .seam-icon__fill { fill: currentColor; stroke: none; }
+
+/* Button */
+.seam-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  height: 52px; min-width: var(--hit-min); padding: 0 26px; box-sizing: border-box;
+  border: var(--stroke-hair) solid var(--line-strong); border-radius: var(--radius-pill);
+  background: transparent; color: var(--ink);
+  font: 600 15px/1 var(--font-text); text-decoration: none; white-space: nowrap; cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+.seam-btn:hover { background: var(--ink); color: var(--surface); }
+.seam-btn:active { transform: translateY(1px); }
+.seam-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.seam-btn--signal { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
+.seam-btn--signal:hover { background: var(--flare); border-color: var(--flare); color: var(--on-flare); }
+.seam-btn--wire { border-style: dashed; border-color: var(--wire); color: var(--ink-muted); background: transparent; cursor: default; }
+.seam-btn--wire:hover { background: transparent; color: var(--ink-muted); }
+.seam-btn--s { height: var(--hit-min); padding: 0 18px; font-size: 14px; }
+
+/* Spec pills and tech chips */
+.seam-spec {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 7px;
+  border-radius: var(--radius-s); background: var(--measure); color: var(--on-measure);
+  font: 500 11px/1 var(--font-mono); letter-spacing: 0.02em; white-space: nowrap;
+}
+.seam-spec--quiet { padding: 0; background: transparent; color: var(--measure); }
+.seam-spec--tag { background: transparent; color: var(--wire); padding: 0; font-size: 12px; }
+.seam-chip {
+  display: inline-flex; align-items: center; gap: var(--space-2); height: 30px; padding: 0 12px; box-sizing: border-box;
+  border: var(--stroke-hair) solid var(--line-strong); border-radius: var(--radius-pill);
+  color: var(--ink); font: 500 12px/1 var(--font-mono); white-space: nowrap;
+}
+.seam-chip__dot { width: 6px; height: 6px; border-radius: 50%; background: var(--signal); flex: none; }
+.seam-chip__ver { color: var(--ink-muted); }
+
+/* Measure: spacing bars, dimension lines, boxes, hit areas */
+.seam-gap { position: relative; display: block; box-sizing: border-box; border-top: 1px dashed var(--measure); border-bottom: 1px dashed var(--measure); }
+.seam-gap::before { content: ""; position: absolute; inset: 0; background: var(--measure); opacity: 0.1; }
+.seam-gap::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--measure); }
+.seam-gap > .seam-spec { position: absolute; left: var(--space-2); top: 50%; transform: translateY(-50%); }
+.seam-dim { position: relative; display: block; height: 9px; box-sizing: border-box; border-left: 1px solid var(--measure); border-right: 1px solid var(--measure); }
+.seam-dim::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: var(--measure); }
+.seam-dim > .seam-spec { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); }
+.seam-box { position: relative; outline: 1px dashed var(--measure); outline-offset: 4px; }
+.seam-box > .seam-spec { position: absolute; left: -5px; bottom: calc(100% + 10px); }
+.seam-hit { position: relative; display: inline-flex; }
+.seam-hit::after { content: ""; position: absolute; inset: -6px; border: 1px dashed var(--measure); border-radius: var(--radius-pill); pointer-events: none; }
+.seam-hit > .seam-spec { position: absolute; left: -6px; top: calc(100% + 12px); }
+
+/* Seam stage: blueprint under, served over, a line between (per-stage variant, not used on the home page yet) */
+.seam { --seam: var(--seam-default); position: relative; overflow: hidden; border-radius: var(--radius-l); isolation: isolate; touch-action: pan-y; }
+.seam__under { position: relative; background-color: var(--surface); }
+.seam__over { position: absolute; inset: 0; background: var(--surface); clip-path: inset(0 0 0 var(--seam)); }
+.seam__line { position: absolute; top: 0; bottom: 0; left: var(--seam); z-index: 2; width: var(--stroke-seam); margin-left: -1px; background: var(--signal); pointer-events: none; }
+.seam__handle { position: absolute; top: 50%; left: 50%; width: var(--hit-min); height: var(--hit-min); margin: -22px 0 0 -22px; border-radius: var(--radius-pill); background: var(--signal); color: var(--on-signal); display: grid; place-items: center; }
+
+/* ShapeField: floating shapes that swap the colours of what they cross */
+.seam-shapes__swap { position: absolute; inset: 0; pointer-events: none; }
+.seam-shapes__swap * { color: inherit; }
+.seam-shapes__swap--a { background: var(--shape-a); color: var(--on-shape-a); }
+.seam-shapes__swap--b { background: var(--shape-b); color: var(--on-shape-b); }
+.seam-shapes__swap--c { background: var(--shape-c); color: var(--on-shape-c); }
+.seam-shapes__ring { position: absolute; width: 168px; height: 168px; box-sizing: border-box; border: var(--stroke-wire) solid var(--ink); border-radius: 50%; pointer-events: none; }
+
+/* ArchFlow: how a project is wired */
+.seam-arch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.seam-arch__step { display: inline-flex; align-items: center; gap: var(--space-2); }
+.seam-arch__node { min-width: 112px; padding: var(--space-4) 18px; box-sizing: border-box; border: var(--stroke-hair) solid var(--line-strong); border-radius: var(--radius-m); background: var(--surface-raised); }
+.seam-arch__node--key { border-color: var(--measure); }
+.seam-arch__name { margin: 0; font: 500 13px/1.3 var(--font-mono); color: var(--ink); }
+.seam-arch__meta { margin: var(--space-1) 0 0; font: 400 11px/1.3 var(--font-mono); color: var(--ink-muted); }
+.seam-arch__arrow { width: 28px; height: 12px; flex: none; fill: none; stroke: var(--wire); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+/* CodePanel */
+.seam-code { margin: 0; padding: 20px 22px; overflow: auto; border: var(--stroke-hair) solid var(--line); border-radius: var(--radius-m); background: var(--surface-raised); color: var(--ink); font: 400 12.5px/1.75 var(--font-mono); white-space: pre; tab-size: 2; }
+.seam-code__file { display: flex; justify-content: space-between; gap: var(--space-4); margin: -4px 0 12px; font: 500 11px/1.2 var(--font-mono); color: var(--ink-muted); }
+.seam-code__k { color: var(--wire); }
+.seam-code__c { color: var(--ink-muted); }
+.seam-code__hl { color: var(--measure); }
+
+/* Link */
+.seam-link {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--hit-min);
+  color: var(--ink); font: 600 15px/1 var(--font-text); text-decoration: underline; text-underline-offset: 4px; cursor: pointer;
+}
+.seam-link:hover { text-decoration-color: var(--signal); text-decoration-thickness: 2px; }
+.seam-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+span.seam-link { cursor: default; }
+
+/* Header */
+.seam-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--space-3) var(--space-8); padding: 14px var(--page-x); background: var(--surface); color: var(--ink);
+}
+.seam-wordmark {
+  display: flex; align-items: center; min-height: var(--hit-min); color: var(--ink); text-decoration: none;
+  font: 800 22px/1 var(--font-display); letter-spacing: -0.03em;
+}
+.seam-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.seam-nav a {
+  display: flex; align-items: center; min-height: var(--hit-min); padding: 0 14px;
+  color: var(--ink); text-decoration: none; font: 500 14px/1 var(--font-text);
+}
+/* Hover only: the current item is marked by the header's travelling pill (SiteHeader), not an underline. */
+.seam-nav a:hover:not([aria-current]) { text-decoration: underline; text-decoration-color: var(--signal); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+.seam-nav a:focus-visible,
+.seam-wordmark:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }

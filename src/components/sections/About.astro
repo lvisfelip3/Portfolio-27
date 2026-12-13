@@ -1,0 +1,46 @@
+---
+import type { Mode } from '../blueprint/mode';
+import Measure from '../seam/Measure.astro';
+import SectionHead from '../seam/SectionHead.astro';
+import Spec from '../seam/Spec.astro';
+import { site } from '../../data/site';
+
+interface Props {
+  mode: Mode;
+}
+
+const { mode } = Astro.props;
+const served = mode === 'served';
+---
+
+<section
+  id={served ? 'about' : undefined}
+  class="wrap sec about"
+  aria-labelledby={served ? 'about-title' : undefined}
+  tabindex={served ? '-1' : undefined}
+>
+  <div class="about__grid">
+    <SectionHead mode={mode} eyebrow="03 · about" title="About" id="about-title" class="about__head" />
+    <div class="about__copy rel" data-rv="sweep" data-d="2">
+      {!served && <Spec variant="tag" class="about__tag">&lt;About /&gt;</Spec>}
+      <p class="lede about__lede">{site.about.lede}</p>
+      <p class="body about__body">{site.about.body}</p>
+      {!served && <Measure kind="dim" label="measure · 30em" class="about__dim" />}
+    </div>
+  </div>
+</section>
+
+<style>
+  .about__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr));
+    gap: var(--space-6) var(--space-12);
+    align-items: start;
+  }
+  .about :global(.about__head) { margin-bottom: 0; }
+  .about__copy { max-width: 30em; }
+  .about__lede { margin: 0 0 var(--space-4); }
+  .about__body { margin: 0; color: var(--ink-muted); }
+  .about :global(.about__tag) { position: absolute; left: 0; top: -28px; }
+  .about :global(.about__dim) { position: absolute; left: 0; right: 0; bottom: -17px; }
+</style>

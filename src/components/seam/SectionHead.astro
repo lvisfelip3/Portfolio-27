@@ -1,0 +1,36 @@
+---
+import type { Mode } from '../blueprint/mode';
+import Measure from './Measure.astro';
+
+/**
+ * Eyebrow + section title for either side.
+ * served: a real `<h2>` with the id the section's aria-labelledby points to.
+ * blueprint: the same title outlined in wire, boxed and labelled with its type spec. No id, no heading.
+ */
+interface Props {
+  mode: Mode;
+  eyebrow: string;
+  title: string;
+  /** id for the served heading. */
+  id: string;
+  spec?: string;
+  class?: string;
+}
+
+const { mode, eyebrow, title, id, spec = 'h2 · display-l · 72/0.95 · −4%', class: className } = Astro.props;
+---
+
+<div class:list={['sec-head', className]} data-rv="head">
+  <p class="seam-eyebrow">{eyebrow}</p>
+  {mode === 'served' ? (
+    <h2 class="display-l" id={id}>{title}</h2>
+  ) : (
+    <Measure kind="box" label={spec}>
+      <p class="display-l seam-outline sec-head__title">{title}</p>
+    </Measure>
+  )}
+</div>
+
+<style>
+  .sec-head__title { margin: 0; }
+</style>

@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SeamView from '../components/blueprint/SeamView.astro';
+import SiteHeader from '../components/sections/SiteHeader.astro';
+import Hero from '../components/sections/Hero.astro';
+import Work from '../components/sections/Work.astro';
+import Experience from '../components/sections/Experience.astro';
+import About from '../components/sections/About.astro';
+import Contact from '../components/sections/Contact.astro';
+import SiteFooter from '../components/sections/SiteFooter.astro';
+import { site } from '../data/site';
+
+// Page order lives here, once. SeamView renders each section on both sides.
+const sections = [Hero, Work, Experience, About, Contact];
+---
+
+<BaseLayout title={site.title} description={site.description} twin>
+  <SiteHeader home modeSwitch />
+  <SeamView sections={sections} footer={SiteFooter} />
+</BaseLayout>

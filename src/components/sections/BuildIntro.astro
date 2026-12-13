@@ -1,0 +1,63 @@
+---
+import type { Mode } from '../blueprint/mode';
+import Spec from '../seam/Spec.astro';
+import type { Project } from '../../data/projects';
+
+/**
+ * Build page, top. The eyebrow is a twin; the title block is not: served names the business
+ * decisions, blueprint the technology. Both blocks are rendered on both sides in one grid cell
+ * (the other side's as an invisible ghost), so the cell is as tall as the taller one everywhere.
+ */
+interface Props {
+  mode: Mode;
+  project: Project;
+}
+
+const { mode, project } = Astro.props;
+const served = mode === 'served';
+const n = project.layers.length;
+const count = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][n] ?? String(n);
+const Count = count.charAt(0).toUpperCase() + count.slice(1);
+const Title = served ? 'h1' : 'p';
+---
+
+<section class="wrap bintro">
+  <div class="bintro__in rel" data-rv>
+    {!served && <Spec variant="tag" class="bintro__tag">&lt;ProductBuild /&gt;<span class="more"> · served: decisions · blueprint: layers</span></Spec>}
+    <p class="seam-eyebrow">{project.name} · how it's built</p>
+    <div class="bintro__cell">
+      <div class:list={['bintro__block', !served && 'is-ghost']} aria-hidden={served ? undefined : 'true'}>
+        <Title class="display-l">The decisions behind {project.name}</Title>
+        <p class="lede">{project.line}</p>
+        <p class="spec bintro__meta">{project.industry} · {count} decisions, one for each layer of the product</p>
+      </div>
+      <div class:list={['bintro__block', served && 'is-ghost']} aria-hidden={served ? 'true' : undefined}>
+        <p class:list={['display-l', !served && 'seam-outline']}>From the design file to the systems it talks to</p>
+        <p class="lede">{Count} layers, top to bottom. Scroll and each one slides out.</p>
+        <div class="bintro__safe">
+          <Spec>public-safe</Spec>
+          <span class="spec">no repo names, hosts, keys, client data or internal service names</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .bintro { padding-top: var(--space-24); }
+  .bintro__in { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+  .bintro :global(.bintro__tag) { position: absolute; left: 0; top: -32px; }
+  /* Both title blocks share one cell; each side shows its own. */
+  .bintro__cell { display: grid; width: 100%; }
+  .bintro__cell > * { grid-area: 1 / 1; min-width: 0; }
+  .bintro__block { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); }
+  .bintro__block > * { margin: 0; }
+  .is-ghost { visibility: hidden; }
+  .bintro .display-l { max-width: 15em; }
+  .bintro .lede { max-width: 30em; }
+  .bintro__meta, .bintro__safe { color: var(--ink-muted); }
+  @media (max-width: 720px) {
+    .bintro :global(.bintro__tag) .more { display: none; }
+  }
+  .bintro__safe { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+</style>

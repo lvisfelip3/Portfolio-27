@@ -1,0 +1,62 @@
+---
+import '@fontsource-variable/bricolage-grotesque/wght.css';
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '@fontsource/ibm-plex-mono/latin-500.css';
+import 'lenis/dist/lenis.css';
+import '../styles/tokens.css';
+import '../styles/seam.css';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description?: string;
+  /** The page has a SeamView: start it on the saved side (or ?mode=) before first paint. */
+  twin?: boolean;
+}
+
+const { title, description, twin = false } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" data-theme="served" data-follow-mode data-twin={twin ? '' : undefined}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="generator" content={Astro.generator} />
+    <script is:inline>
+      // Mark JS, and apply saved view prefs before first paint (same rules as applyPrefs in view-prefs.ts).
+      (function () {
+        var h = document.documentElement;
+        h.classList.add('js');
+        // Entry order (entry.ts): the hero glass disc waits for the hero copy. hero-glass.ts lifts it.
+        if (!matchMedia('(prefers-reduced-motion: reduce)').matches) h.setAttribute('data-glass-wait', '');
+        try {
+          var p = JSON.parse(localStorage.getItem('seam:view') || '{}');
+          // The disc starts at home unless the visitor let it out (glass: true).
+          if (p.glass !== true) h.dataset.glass = 'home';
+          if (p.lens === false) h.dataset.lens = 'docked';
+          // Starting side (startMode in view-prefs.ts): ?mode= wins, then the last side saved.
+          // html[data-start] paints the header and the blueprint layer until seam-view.ts takes over.
+          if (h.hasAttribute('data-twin')) {
+            var q = new URLSearchParams(location.search).get('mode');
+            var m = q === 'served' || q === 'blueprint' ? q : p.mode;
+            if (m === 'blueprint') { h.dataset.theme = 'blueprint'; h.dataset.start = 'blueprint'; }
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#top">Skip to content</a>
+    <slot />
+    <script>
+      import '../scripts/smooth-scroll';
+      import '../scripts/reveal';
+    </script>
+  </body>
+</html>

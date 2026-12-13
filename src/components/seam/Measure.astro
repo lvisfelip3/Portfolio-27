@@ -1,0 +1,33 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+
+/**
+ * Redline measurements for the blueprint side.
+ * - gap: a hatched spacing bar. Size it with the class you pass (width/height).
+ * - dim: a dimension line with end ticks. Size it with the class you pass (width).
+ * - box: a dashed outline around the slotted element, label above it.
+ * - hit: a dashed hit-area ring around the slotted control, label below it.
+ *
+ * gap and dim are absolutely positioned by the caller and never take layout
+ * space. box and hit wrap content without changing its size.
+ */
+interface Props extends HTMLAttributes<'div'> {
+  kind: 'gap' | 'dim' | 'box' | 'hit';
+  label: string;
+}
+
+const { kind, label, class: className, ...attrs } = Astro.props;
+---
+
+{kind === 'gap' && (
+  <span class:list={['seam-gap', className]} {...attrs}><span class="seam-spec">{label}</span></span>
+)}
+{kind === 'dim' && (
+  <span class:list={['seam-dim', className]} {...attrs}><span class="seam-spec">{label}</span></span>
+)}
+{kind === 'box' && (
+  <div class:list={['seam-box', className]} {...attrs}><span class="seam-spec">{label}</span><slot /></div>
+)}
+{kind === 'hit' && (
+  <span class:list={['seam-hit', className]} {...attrs}><slot /><span class="seam-spec">{label}</span></span>
+)}

@@ -1,0 +1,83 @@
+---
+import type { Mode } from '../blueprint/mode';
+import Chip from '../seam/Chip.astro';
+import Measure from '../seam/Measure.astro';
+import SectionHead from '../seam/SectionHead.astro';
+import Spec from '../seam/Spec.astro';
+import { experience } from '../../data/experience';
+
+interface Props {
+  mode: Mode;
+}
+
+const { mode } = Astro.props;
+const served = mode === 'served';
+const List = served ? 'ol' : 'div';
+const Row = served ? 'li' : 'div';
+const Org = served ? 'h3' : 'p';
+---
+
+<section
+  id={served ? 'experience' : undefined}
+  class="wrap sec xp"
+  aria-labelledby={served ? 'experience-title' : undefined}
+  tabindex={served ? '-1' : undefined}
+>
+  <SectionHead mode={mode} eyebrow="02 · experience" title="Experience" id="experience-title" />
+
+  {experience.length === 0 ? (
+    <p class="lede xp-empty" data-rv>[Add roles in src/data/experience.ts]</p>
+  ) : (
+    <List class="xp-list rel">
+      {!served && <Spec variant="tag" class="xp-tag">&lt;Experience /&gt; · ol</Spec>}
+      {experience.map((role, i) => (
+        <Row class="xp-row" data-rv="row" data-d={String(Math.min(i + 1, 4))}>
+          {!served && i === 0 && (
+            <>
+              <Measure kind="gap" label="32" class="xp-gap" />
+              <Spec variant="quiet" class="xp-grid">grid · 2fr 4fr 6fr · hairline line</Spec>
+            </>
+          )}
+          <p class="spec xp-when" data-rv-i>{role.period}</p>
+          <div class="xp-what" data-rv-i>
+            <Org class:list={['display-m xp-org', !served && 'seam-outline']}>{role.org}</Org>
+            <p class="body xp-role">{role.role}</p>
+          </div>
+          <div class="xp-detail" data-rv-i>
+            <p class="body xp-sum">{role.summary}</p>
+            <div class="seam-row">
+              {role.stack.map((s, k) => <Chip dot={k === 0}>{s}</Chip>)}
+            </div>
+          </div>
+        </Row>
+      ))}
+    </List>
+  )}
+</section>
+
+<style>
+  .xp-empty { margin: 0; color: var(--ink-muted); }
+  .xp-list { list-style: none; margin: 0; padding: 0; border-bottom: var(--stroke-hair) solid var(--line); }
+  .xp :global(.xp-tag) { position: absolute; right: 0; top: -28px; }
+  .xp-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(120px, 2fr) minmax(0, 4fr) minmax(0, 6fr);
+    gap: var(--space-4) var(--space-12);
+    align-items: baseline;
+    padding: var(--space-8) 0;
+    border-top: var(--stroke-hair) solid var(--line);
+  }
+  .xp-when { margin: 0; color: var(--ink-muted); }
+  .xp-org { margin: 0; }
+  .xp-role { margin: var(--space-2) 0 0; color: var(--ink-muted); }
+  .xp-detail { display: flex; flex-direction: column; gap: var(--space-4); }
+  .xp-sum { margin: 0; max-width: 34em; }
+  .xp :global(.xp-gap) { position: absolute; left: 0; top: 0; width: 56px; height: 32px; }
+  .xp :global(.xp-grid) { position: absolute; right: 0; top: 8px; }
+
+  @media (max-width: 900px) {
+    .xp-row { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+    .xp :global(.xp-grid) { display: none; }
+  }
+</style>

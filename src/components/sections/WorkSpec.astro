@@ -1,0 +1,56 @@
+---
+import Chip from '../seam/Chip.astro';
+import type { Project } from '../../data/projects';
+
+/**
+ * The blueprint face of a project, under the 3D stack: every layer, top to
+ * bottom, with the technology it runs on. Plain text on both sides (it is an
+ * invisible ghost on the served side, holding the shared cell to its height).
+ */
+interface Props {
+  project: Project;
+  index: number;
+}
+
+const { project: p, index } = Astro.props;
+---
+
+<div class="wlegend" data-spec={index} hidden={index !== 0}>
+  <p class="seam-eyebrow">stack · top to bottom</p>
+  <div class="wlegend__rows">
+    {p.layers.map((l, i) => (
+      <div class="wrow" data-row={i}>
+        <span class="spec wrow__k">{l.label}</span>
+        <span class="wrow__chips">
+          {l.chips.map((c, k) => <Chip dot={k === 0}>{c}</Chip>)}
+        </span>
+      </div>
+    ))}
+  </div>
+</div>
+
+<style>
+  .wlegend { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) 20px 20px; }
+  .wlegend__rows { display: flex; flex-direction: column; }
+  .wrow {
+    display: grid;
+    grid-template-columns: minmax(0, 11em) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    padding: var(--space-2) 0;
+    border-top: var(--stroke-hair) solid var(--line);
+  }
+  /* While a layer is out of the 3D stack, the other rows fade (see work-stack.ts). */
+  .wrow { transition: opacity 240ms ease; }
+  .wlegend[data-active] .wrow:not([data-on]) { opacity: 0.3; }
+  .wrow__k { color: var(--wire); overflow-wrap: anywhere; }
+  .wrow__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wrow { transition: none; }
+  }
+
+  @media (max-width: 720px) {
+    .wrow { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The inspector lens: served half solid, blueprint half drawn. Colour: the signal token in tokens.css. -->
+  <path d="M16 2.5 2.5 16 16 29.5Z" fill="#ef3054"/>
+  <path d="M16 2.5 29.5 16 16 29.5 2.5 16Z" fill="none" stroke="#ef3054" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M21.5 8.5v15" stroke="#ef3054" stroke-width="2" stroke-linecap="round"/>
+</svg>
