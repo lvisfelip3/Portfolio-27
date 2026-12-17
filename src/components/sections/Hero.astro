@@ -6,7 +6,7 @@ import Measure from '../seam/Measure.astro';
 import Spec from '../seam/Spec.astro';
 import TwinButton from '../seam/TwinButton.astro';
 import { site } from '../../data/site';
-import { GLASS, HOME_D, glassScale } from '../../scripts/hero-glass-config';
+import { GLASS, HOME_D } from '../../scripts/hero-glass-config';
 
 interface Props {
   mode: Mode;
@@ -81,8 +81,8 @@ const { mode } = Astro.props;
       <div class="bp-chips">
         {site.stack.map((s, i) => <Chip dot={i === 0} version={s.version}>{s.name}</Chip>)}
       </div>
-      <Measure kind="gap" label="96" class="bp-top" />
       <Measure kind="box" label="h1 · display-xl · 140/0.92 · −4.5%" data-rv>
+        <Measure kind="gap" label="96" class="bp-top" />
         <p class="display-xl hero-name seam-outline">{site.name}</p>
       </Measure>
       <div class="rel" data-rv data-d="1">
@@ -97,15 +97,29 @@ const { mode } = Astro.props;
         <Spec variant="quiet" class="bp-sig">signal · #ef3054 · on-signal 4.7 : 1</Spec>
       </div>
     </div>
-    <div class="bp-glass" aria-hidden="true">
+    <div class="bp-glass" aria-hidden="true" style={`--glass-d: ${GLASS.r * 2}px`}>
+      {/* The same glass, bending the blueprint (Chromium only): the served map without the signal
+          tint, so outlines, specs and grid pass through it exactly as the page does on the served side. */}
+      <svg class="glass-defs" width="0" height="0" focusable="false">
+        <filter
+          id="hero-glass-bend"
+          x="0"
+          y="0"
+          width={GLASS.r * 2}
+          height={GLASS.r * 2}
+          filterUnits="userSpaceOnUse"
+          primitiveUnits="userSpaceOnUse"
+          color-interpolation-filters="sRGB"
+        >
+          <feImage data-glass-map x="0" y="0" width={GLASS.r * 2} height={GLASS.r * 2} preserveAspectRatio="none" result="map" />
+          <feDisplacementMap in="SourceGraphic" in2="map" scale={GLASS.mapScale} xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
+      <span class="bp-lens" data-g="lens"></span>
       <svg class="bp-glass__draw" width="100%" height="100%">
         <circle class="g-home" data-g="home" cx="870" cy="230" r={HOME_D / 2} />
         <circle class="g-snap" data-g="snap" cx="870" cy="230" r={HOME_D / 2 + GLASS.home.snap} opacity="0" />
         {Array.from({ length: 32 }, () => <circle class="g-trail" data-g-trail r="3" opacity="0" />)}
-        {/* Refraction drawn (Chromium only, where the disc really bends): the straight grid is masked
-            inside the disc and redrawn where the displacement map puts it. */}
-        <ellipse class="g-mask" data-g="mask" cx="870" cy="230" rx={GLASS.r} ry={GLASS.r} />
-        <path class="g-warp" data-g="warp" />
         <ellipse class="g-body" data-g="body" cx="870" cy="230" rx={GLASS.r} ry={GLASS.r} />
         {GLASS.readout.filter((z) => z.f < 1).map((z, i) => (
           <ellipse class="g-ring" data-g-ring={z.f} cx="870" cy="230" rx={GLASS.r * z.f} ry={GLASS.r * z.f} opacity={[0.7, 0.5][i]} />
@@ -116,41 +130,17 @@ const { mode } = Astro.props;
         <polygon class="g-head" data-g="head" opacity="0" />
         <circle class="g-centre" data-g="centre" cx="870" cy="230" r="2.5" />
       </svg>
-      <Spec class="bp-glass__pin" data-g="vpill">v 0</Spec>
       <Spec variant="quiet" class="bp-glass__pin" data-g="rlabel">r {GLASS.r}</Spec>
       <Spec variant="tag" class="bp-glass__pin" data-g="hlabel">home · r {HOME_D / 2}</Spec>
+      {/* Readout inside the disc, under its centre: only what the motion is doing. */}
       <div class="bp-readout spec" data-g="readout">
-        <p class="bp-readout__head"><span>shape-a · glass</span><span data-ro="state">at rest</span></p>
+        <p class="bp-readout__state" data-ro="state">at rest</p>
         <dl>
           <div><dt>|v|</dt><dd data-ro="speed">0 px/s</dd></div>
           <div><dt>|a|</dt><dd data-ro="acc">0 px/s²</dd></div>
           <div><dt>heading</dt><dd data-ro="heading">0°</dd></div>
-          <div><dt>stretch</dt><dd data-ro="stretch">0.0 %</dd></div>
           <div><dt>bounces</dt><dd data-ro="bounces">0</dd></div>
-          <div><dt>page scroll</dt><dd data-ro="push">0 px/s</dd></div>
         </dl>
-        <dl class="bp-readout__sep">
-          {GLASS.readout.map((z) => (
-            <div><dt>{z.name} · {z.f.toFixed(2)} r</dt><dd>× {glassScale(z.f).toFixed(2)}</dd></div>
-          ))}
-          <div><dt>optics</dt><dd data-ro="optics">tint</dd></div>
-          <div><dt>restitution</dt><dd>{GLASS.restitution}</dd></div>
-        </dl>
-        <dl class="bp-readout__sep">
-          <div><dt>x, y</dt><dd data-ro="pos">0, 0</dd></div>
-          <div><dt>home</dt><dd data-ro="home">r {HOME_D / 2} · × 1.00</dd></div>
-          <div><dt>viewport</dt><dd data-ro="viewport">0 × 0</dd></div>
-          <div><dt>frame</dt><dd data-ro="frame">0.0 ms</dd></div>
-        </dl>
-        {/* How the served disc is drawn, in order. */}
-        <ol class="bp-readout__sep bp-pipe bp-pipe--refract">
-          <li><span>feImage · map {GLASS.r * 2}²</span></li>
-          <li><span>feDisplacementMap · scale {GLASS.mapScale}</span></li>
-          <li><span>feBlend · multiply signal</span></li>
-        </ol>
-        <ol class="bp-readout__sep bp-pipe bp-pipe--tint">
-          <li><span>mix-blend-mode · multiply signal</span></li>
-        </ol>
       </div>
     </div>
   </section>
@@ -210,8 +200,8 @@ const { mode } = Astro.props;
       inset calc(var(--glx) * 10px) calc(var(--gly) * 10px) 18px -10px var(--glass-bloom),
       inset 0 0 0 1px var(--glass-edge);
   }
-  /* Takes no clicks: links under the disc stay usable. The script starts a drag from any
-     non-interactive point inside it. The button is here for focus and the arrow keys. */
+  /* Takes no pointer: the script reads presses on the window and drags from any point inside the
+     disc, eating the click so what is under it does not fire. The button is for focus and the arrows. */
   .glass-grab { padding: 0; border: 0; background: transparent; }
   .glass-grab:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
   /* Drag hint: an ink badge with the grip icon at the disc's centre (hero-glass.ts places it), and a
@@ -311,7 +301,7 @@ const { mode } = Astro.props;
   /* Blueprint: annotations are absolutely positioned so the twin keeps the served geometry. */
   .hero :global(.bp-tag) { position: absolute; left: 0; top: 32px; }
   .bp-chips { position: absolute; right: 0; top: 28px; display: flex; gap: var(--space-2); }
-  .hero :global(.bp-top) { position: absolute; left: 592px; top: 0; width: 56px; height: 96px; }
+  .hero :global(.bp-top) { position: absolute; left: calc(100% + 24px); bottom: 100%; width: 56px; height: 96px; }
   .hero :global(.bp-gap) { position: absolute; left: 0; top: -24px; width: 72px; height: 24px; }
   .hero :global(.bp-dim) { position: absolute; left: 0; right: 0; bottom: -17px; }
   .hero :global(.bp-dim > .seam-spec) { left: 100%; bottom: -5px; transform: translateX(10px); }
@@ -323,18 +313,19 @@ const { mode } = Astro.props;
   .bp-glass { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
   .bp-glass__draw { position: absolute; inset: 0; overflow: visible; }
   .g-body { fill: var(--glass-fill); stroke: var(--measure); stroke-width: var(--stroke-wire); }
-  .g-mask { fill: var(--surface); }
+  .bp-lens {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: var(--glass-d);
+    height: var(--glass-d);
+    border-radius: 50%;
+    backdrop-filter: url(#hero-glass-bend);
+  }
   /* Liquid split (made by hero-glass.ts, so :global): droplets, and the cohesion field's line. */
   .bp-glass :global(.g-drop) { fill: var(--glass-fill); stroke: var(--measure); stroke-width: var(--stroke-wire); }
   .bp-glass :global(.g-field) { fill: none; stroke: var(--measure); stroke-width: var(--stroke-hair); stroke-dasharray: 4 3; }
-  .g-warp { fill: none; stroke: var(--wire); stroke-width: var(--stroke-hair); opacity: 0.55; }
-  .bp-glass:not([data-optics='refract']) :is(.g-mask, .g-warp, .bp-pipe--refract),
-  .bp-glass[data-optics='refract'] .bp-pipe--tint { display: none; }
-  .bp-pipe { list-style: none; padding-left: 0; display: grid; gap: 2px; }
-  .bp-pipe li { display: flex; align-items: center; gap: var(--space-2); color: var(--ink); }
-  /* Each stage feeds the next: an arrow in front of every stage after the first. */
-  .bp-pipe li + li { padding-left: 16px; position: relative; }
-  .bp-pipe li + li::before { content: '↓'; position: absolute; left: 0; color: var(--measure); }
+  .bp-glass:not([data-optics='refract']) .bp-lens { display: none; }
   .g-ring { fill: none; stroke: var(--wire); stroke-width: var(--stroke-hair); stroke-dasharray: 3 4; }
   .g-radius { stroke: var(--measure); stroke-width: var(--stroke-hair); stroke-dasharray: 3 3; }
   .g-acc { stroke: var(--wire); stroke-width: var(--stroke-seam); }
@@ -344,33 +335,34 @@ const { mode } = Astro.props;
   .g-snap { fill: none; stroke: var(--measure); stroke-width: var(--stroke-hair); stroke-dasharray: 2 4; transition: opacity 180ms ease; }
   .hero :global(.bp-glass__pin) { position: absolute; left: 0; top: 0; transform: translate(882px, 210px); }
 
+  /* Centred on the disc by translate; hero-glass.ts sets the transform (position, then the disc's scale). */
   .bp-readout {
     position: absolute;
     left: 0;
     top: 0;
-    width: 236px;
-    box-sizing: border-box;
-    padding: var(--space-3) 14px;
-    background: var(--surface-raised);
-    border: var(--stroke-hair) solid var(--line-strong);
+    width: 148px;
+    padding: 2px 6px;
+    border-radius: var(--radius-s);
+    /* The glass bends the blueprint under it: a backing keeps the numbers legible over bent type. */
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    translate: -50% 0;
+    transform-origin: 50% 0;
     color: var(--ink-muted);
-    line-height: 1.7;
-    transform: translate(1044px, 120px);
+    line-height: 1.5;
   }
-  .bp-readout__head { margin: 0 0 var(--space-1); display: flex; justify-content: space-between; color: var(--measure); }
+  .bp-readout__state { margin: 0 0 2px; text-align: center; color: var(--measure); }
   .bp-readout dl { margin: 0; }
   .bp-readout dl > div { display: flex; justify-content: space-between; gap: var(--space-3); }
   .bp-readout dd { margin: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .bp-readout__sep { border-top: var(--stroke-hair) solid var(--line); margin-top: 6px !important; padding-top: var(--space-1); }
 
   /* Called home, the disc is put away: the blueprint keeps its outline in the ring and drops the
      data about it (readout, labels, vectors, zones, trail). It comes back when the disc is let out. */
-  .bp-readout, .g-ring, .g-radius, .g-centre, .g-trail, .g-vel, .g-head, .g-acc, .g-mask, .g-warp,
+  .bp-readout, .g-ring, .g-radius, .g-centre, .g-trail, .g-vel, .g-head, .g-acc, .bp-lens,
   .hero :global(.bp-glass__pin) { transition: visibility 0s linear 0s, opacity 240ms ease; }
   :global(html[data-glass="home"]) .bp-readout,
   :global(html[data-glass-docked]) .bp-readout,
-  :global(html[data-glass="home"]) :is(.g-ring, .g-radius, .g-centre, .g-trail, .g-vel, .g-head, .g-acc, .g-mask, .g-warp),
-  :global(html[data-glass-docked]) :is(.g-ring, .g-radius, .g-centre, .g-trail, .g-vel, .g-head, .g-acc, .g-mask, .g-warp),
+  :global(html[data-glass="home"]) :is(.g-ring, .g-radius, .g-centre, .g-trail, .g-vel, .g-head, .g-acc, .bp-lens),
+  :global(html[data-glass-docked]) :is(.g-ring, .g-radius, .g-centre, .g-trail, .g-vel, .g-head, .g-acc, .bp-lens),
   :global(html[data-glass="home"]) .hero :global(.bp-glass__pin),
   :global(html[data-glass-docked]) .hero :global(.bp-glass__pin) {
     visibility: hidden;

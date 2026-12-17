@@ -54,6 +54,8 @@ const served = mode === 'served';
   .contact__socials { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); }
   .contact :global(.contact__tag) { position: absolute; right: 32px; top: 28px; }
   .contact :global(.contact__gap) { position: absolute; left: 200px; top: 0; width: 56px; height: 64px; }
+  /* The socials sit right under the button: its hit label goes beside the ring, not on them. */
+  .contact :global(.seam-hit > .seam-spec) { left: calc(100% + 14px); top: 50%; translate: 0 -50%; }
 
   @media (max-width: 720px) {
     .contact__box { padding: var(--space-8) var(--space-6); }

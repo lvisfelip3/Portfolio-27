@@ -155,6 +155,8 @@ const first = projects[0];
   .ptab.on .ptab__m { color: var(--measure); }
   .ptab__m--bp { font-family: var(--font-mono); font-weight: 500; font-size: 12px; }
   .plinks { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+  /* The links stack: the hit label goes beside the ring, not under it on the next link. */
+  .plinks :global(.seam-hit > .seam-spec) { left: calc(100% + 14px); top: 50%; translate: 0 -50%; }
 
   /* Both panels share one cell; the cell is as tall as the taller one, on both sides. */
   .wcell { display: grid; }

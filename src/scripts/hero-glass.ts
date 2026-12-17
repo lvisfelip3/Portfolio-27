@@ -4,7 +4,7 @@
  *   whatever is behind it (backdrop-filter + a displacement map built here from glassScale);
  *   elsewhere it tints it. The rim catches the light from the pointer.
  * - blueprint: moves the drawing (outline, zone rings, velocity and acceleration vectors, trail,
- *   the home ring) and a readout beside it. Every number shown is read from this simulation.
+ *   the home ring) and a short readout inside it. Every number shown is read from this simulation.
  *
  * The disc has a home: a ring in the hero that, once the page scrolls past the hero, shrinks and
  * slides to the bottom-left corner. On a first visit the disc falls in from the left after the hero
@@ -19,7 +19,8 @@
  * Where it is (home or out) is saved like the other view prefs (`glass`: true = out).
  *
  * Out of its home it drifts slowly, is pushed against the page scroll and bounces off the edges.
- * Dragged from any non-interactive point inside it (so links under it still work). Let go slowly,
+ * Dragged from any point inside it, even over a link or button (the press is the disc's, and so is
+ * the click it ends in); only what paints over it (header, inspector lens) keeps its own. Let go slowly,
  * it stays; let go fast, it glides a short way and stops (strong friction). Hovering never moves it.
  * Reduced motion: no drift, no wobble, no scroll push, no throw; it moves only while held or with
  * the arrows, and flies home instantly.
@@ -82,33 +83,6 @@ const buildMap = () => {
   return c.toDataURL('image/png');
 };
 
-/**
- * The map read backwards. A point p of the disc (|p| = f·R) shows the backdrop at p / glassScale(f),
- * so the distance it samples from is R·h(f), h(f) = f / glassScale(f). h rises to a peak, then falls
- * toward the rim: the rim band folds back over what lies just inside it (the swell). Given a
- * backdrop distance u·R, `unbend` returns the disc distances f that show it: one on the rising
- * branch, and a second on the rim fold when u is in range.
- */
-const H_N = 600;
-const hTab = Float64Array.from({ length: H_N + 1 }, (_, i) => (i / H_N) / glassScale(i / H_N));
-const hPeak = hTab.reduce((best, v, i) => (v > hTab[best] ? i : best), 0);
-const H_MAX = hTab[hPeak];
-const search = (u: number, lo: number, hi: number, rising: boolean) => {
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if ((hTab[mid] < u) === rising) lo = mid;
-    else hi = mid;
-  }
-  const a = hTab[lo], b = hTab[hi];
-  return (lo + (b === a ? 0 : (u - a) / (b - a))) / H_N;
-};
-const unbend = (u: number): [number, number | null] | null => {
-  if (u > H_MAX) return null;
-  const rise = search(u, 0, hPeak, true);
-  const fold = u >= hTab[H_N] ? search(u, hPeak, H_N, false) : null;
-  return [rise, fold];
-};
-
 if (hero && lens && rim && grab && homeBtn && homeAt) {
   const root = document.documentElement;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -118,9 +92,10 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
   let optics = 'tint';
   if (canRefract()) {
     const map = buildMap();
-    const fe = document.querySelector<SVGFEImageElement>('[data-glass-map]');
-    if (map && fe) {
-      fe.setAttribute('href', map);
+    // One map for both twins' filters: the served glass and the blueprint's bend.
+    const fes = document.querySelectorAll<SVGFEImageElement>('[data-glass-map]');
+    if (map && fes.length) {
+      fes.forEach((fe) => fe.setAttribute('href', map));
       lens.dataset.optics = 'refract';
       optics = 'refract';
     }
@@ -131,8 +106,7 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
   const g = <T extends Element>(k: string) => bp?.querySelector<T>(`[data-g="${k}"]`) ?? null;
   const draw = {
     body: g<SVGEllipseElement>('body'),
-    mask: g<SVGEllipseElement>('mask'),
-    warp: g<SVGPathElement>('warp'),
+    lens: g<HTMLElement>('lens'),
     rings: [...(bp?.querySelectorAll<SVGEllipseElement>('[data-g-ring]') ?? [])],
     radius: g<SVGLineElement>('radius'),
     vel: g<SVGLineElement>('vel'),
@@ -143,17 +117,12 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
     home: g<SVGCircleElement>('home'),
     snap: g<SVGCircleElement>('snap'),
     hlabel: g<HTMLElement>('hlabel'),
-    vpill: g<HTMLElement>('vpill'),
     rlabel: g<HTMLElement>('rlabel'),
     readout: g<HTMLElement>('readout'),
   };
   const ro = new Map<string, HTMLElement>();
   bp?.querySelectorAll<HTMLElement>('[data-ro]').forEach((n) => ro.set(n.dataset.ro!, n));
   bp?.querySelector<HTMLElement>('.bp-glass')?.setAttribute('data-optics', optics);
-  // The drafting grid the warp redraws: the blueprint layer's own background (cell, page origin).
-  const bpLayer = document.querySelector<HTMLElement>('[data-layer="blueprint"]');
-  const cell = parseFloat(getComputedStyle(root).getPropertyValue('--blueprint-cell')) || 24;
-  let gridX = 0, gridY = 0;
 
   // Viewport bounds: the disc stays below the sticky header.
   let W = 0, Hh = 0, top = 0;
@@ -161,11 +130,6 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
     W = root.clientWidth;
     Hh = root.clientHeight;
     top = parseFloat(getComputedStyle(root).getPropertyValue('--header-h')) || 0;
-    if (bpLayer) {
-      const b = bpLayer.getBoundingClientRect();
-      gridX = b.left;
-      gridY = b.top + window.scrollY;
-    }
   };
   measure();
 
@@ -228,7 +192,6 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
     down: null as { x: number; y: number; fromHome: boolean } | null,
     light: null as { x: number; y: number } | null, lt: 9,
     push: 0, // page scroll speed, px/s
-    frame: 16.7,
     // First-visit fall: a ballistic arc (time t of T s, launch point and velocity, drag c, gravity g)
     // aimed at the home as it was at launch (hx, hy); then `caught`: the home's spring settles it.
     fall: { t: 0, T: 1, x0: 0, y0: 0, vx0: 0, vy0: 0, c: 1, g: 0, hx: 0, hy: 0, caught: false },
@@ -464,7 +427,6 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
     const raw = now - last;
     const dt = Math.min(0.033, raw / 1000);
     last = now;
-    s.frame += (raw - s.frame) * 0.1;
     s.t += dt;
     s.lt += dt;
     const pvx = s.vx, pvy = s.vy;
@@ -596,48 +558,6 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
   };
   const n1 = (n: number) => n.toFixed(1);
 
-  /**
-   * The blueprint's drafting grid as the glass shows it: every grid line behind the disc, redrawn
-   * where the displacement map puts it (the same glassScale the map is built from), through the
-   * disc's own scale and stretch. Lines the rim folds back are drawn a second time on the fold.
-   */
-  const warpPath = () => {
-    const a = s.sa * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
-    const sx = s.k * (1 + s.d), sy = s.k * (1 - s.d);
-    // M = k · Rot(a) · diag(1+d, 1-d) · Rot(-a), the served transform without its translation.
-    const m00 = c * c * sx + sn * sn * sy, m01 = c * sn * (sx - sy), m11 = sn * sn * sx + c * c * sy;
-    const det = m00 * m11 - m01 * m01;
-    const i00 = m11 / det, i01 = -m01 / det, i11 = m00 / det;
-    const ext = R * Math.max(sx, sy) * H_MAX + 2;
-    const oy = gridY - window.scrollY;
-    let d = '';
-    const line = (x0: number, y0: number, dx: number, dy: number) => {
-      let runA = '', runB = '';
-      const flush = () => { d += runA + runB; runA = runB = ''; };
-      for (let t = -ext; t <= ext; t += 3) {
-        const X = x0 + dx * t - s.x, Y = y0 + dy * t - s.y;
-        const qx = i00 * X + i01 * Y, qy = i01 * X + i11 * Y;
-        const q = Math.hypot(qx, qy), u = q / R;
-        const fs = unbend(u);
-        if (!fs) { flush(); continue; }
-        const put = (f: number) => {
-          const g = u < 1e-6 ? glassScale(0) : f / u;
-          const px = qx * g, py = qy * g;
-          return `${n1(s.x + m00 * px + m01 * py)} ${n1(s.y + m01 * px + m11 * py)}`;
-        };
-        runA += (runA ? 'L' : 'M') + put(fs[0]);
-        if (fs[1] !== null) runB += (runB ? 'L' : 'M') + put(fs[1]);
-        else if (runB) { d += runB; runB = ''; }
-      }
-      flush();
-    };
-    const vx0 = Math.ceil((s.x - ext - gridX) / cell), vx1 = Math.floor((s.x + ext - gridX) / cell);
-    for (let n = vx0; n <= vx1; n++) line(gridX + n * cell + 0.5, s.y, 0, 1);
-    const hy0 = Math.ceil((s.y - ext - oy) / cell), hy1 = Math.floor((s.y + ext - oy) / cell);
-    for (let n = hy0; n <= hy1; n++) line(s.x, oy + n * cell + 0.5, 1, 0);
-    return d;
-  };
-
   const render = (now: number, sp: number) => {
     const th = Math.atan2(s.vy, s.vx);
 
@@ -682,10 +602,7 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
     const rx = R * s.k * (1 + s.d), ry = R * s.k * (1 - s.d);
     const rot = `rotate(${n1(s.sa)} ${n1(s.x)} ${n1(s.y)})`;
     set(draw.body, { cx: s.x, cy: s.y, rx, ry, transform: rot });
-    if (draw.warp && optics === 'refract' && s.where === 'out') {
-      set(draw.mask, { cx: s.x, cy: s.y, rx, ry, transform: rot });
-      draw.warp.setAttribute('d', warpPath());
-    }
+    if (draw.lens) draw.lens.style.transform = tf;
     if (field) {
       field.setAttribute('d', drops.length
         ? fieldPath([{ x: s.x, y: s.y, r: R * s.k }, ...drops.map((p) => ({ x: p.x, y: p.y, r: R * Math.sqrt(p.m) * (p.sink >= 0 ? 1 - p.sink : 1) }))])
@@ -699,7 +616,7 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
     set(draw.centre, { cx: s.x, cy: s.y });
     set(draw.home, { cx: home.x, cy: home.y, r: home.d / 2 });
     set(draw.snap, { cx: home.x, cy: home.y, r: home.d / 2 + H.snap, opacity: s.held || s.thrown || s.where === 'flying' ? 0.9 : 0 });
-    // Above the home's top-left, clear of the readout (which sits beside the disc, to its right when it can).
+    // Above the home's top-left.
     if (draw.hlabel) draw.hlabel.style.transform = `translate(${n1(home.x - home.d / 2)}px, ${n1(home.y - home.d / 2 - 24)}px)`;
 
     const ux = Math.cos(th), uy = Math.sin(th);
@@ -722,29 +639,13 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
       else dot.setAttribute('opacity', '0');
     });
 
-    if (draw.vpill) {
-      draw.vpill.style.transform = `translate(${n1(clamp(vx2 + 8, 4, W - 90))}px, ${n1(clamp(vy2 - 10, top + 4, Hh - 22))}px)`;
-      draw.vpill.style.opacity = vOn;
-    }
     if (draw.rlabel) {
       draw.rlabel.style.transform = `translate(${n1(s.x + 12)}px, ${n1(s.y - 20)}px)`;
       draw.rlabel.style.opacity = s.k > 0.6 ? '1' : '0';
     }
 
-    // Readout beside the disc, on the side with room, kept inside the viewport.
-    if (draw.readout) {
-      const rw = draw.readout.offsetWidth, rh = draw.readout.offsetHeight;
-      const gap = 28, er2 = R * s.k;
-      const right = s.x + er2 + gap + rw <= W - 8;
-      let px = right ? s.x + er2 + gap : s.x - er2 - gap - rw;
-      let py = clamp(s.y - rh / 2, top + 8, Hh - rh - 8);
-      // At home in the hero the disc does not move: keep the readout under the ring, off the hero copy.
-      if (s.where === 'home' && home.k > 0.9 && home.y + home.d / 2 + 16 + rh <= Hh - 8) {
-        px = home.x - home.d / 2;
-        py = home.y + home.d / 2 + 16;
-      }
-      draw.readout.style.transform = `translate(${n1(clamp(px, 8, W - rw - 8))}px, ${n1(py)}px)`;
-    }
+    // Readout inside the disc, under the centre and the radius label, scaled with the disc.
+    if (draw.readout) draw.readout.style.transform = `translate(${n1(s.x)}px, ${n1(s.y + 18 * s.k)}px) scale(${s.k.toFixed(3)})`;
 
     // Text changes at 10 Hz so the numbers can be read.
     if (now - roAt < 100) return;
@@ -764,21 +665,10 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
     text('speed', `${Math.round(sp)} px/s`);
     text('acc', `${Math.round(am)} px/s²`);
     text('heading', `${sp > 20 ? Math.round((th * 180 / Math.PI + 360) % 360) : 0}°`);
-    text('stretch', `${(Math.abs(s.d) * 100).toFixed(1)} %`);
     text('bounces', String(s.bounces));
-    text('push', `${Math.round(s.push)} px/s`);
-    text('optics', optics === 'refract' ? 'svg displace' : 'tint');
-    text('pos', `${Math.round(s.x)}, ${Math.round(s.y)}`);
-    text('home', `r ${Math.round(home.d / 2)} · × ${s.k.toFixed(2)}`);
-    text('viewport', `${W} × ${Hh}`);
-    text('frame', `${s.frame.toFixed(1)} ms`);
     if (draw.hlabel) {
       const v = `home · r ${Math.round(home.d / 2)}`;
       if (draw.hlabel.textContent !== v) draw.hlabel.textContent = v;
-    }
-    if (draw.vpill) {
-      const v = `v ${Math.round(sp)}`;
-      if (draw.vpill.textContent !== v) draw.vpill.textContent = v;
     }
   };
 
@@ -840,8 +730,18 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
   window.addEventListener('keydown', quiet);
   window.addEventListener('pointerdown', quiet);
 
+  // Controls outside the page layers (header, inspector lens) paint over the disc, so they keep the press.
+  const above = (t: EventTarget | null) => t instanceof Element && !!t.closest(INTERACTIVE) && !t.closest('[data-layers]');
   const grabbable = (e: PointerEvent) =>
-    !root.hasAttribute('data-glass-wait') && s.where !== 'home' && onDisc(e.clientX, e.clientY) && !(e.target instanceof Element && e.target.closest(INTERACTIVE));
+    !root.hasAttribute('data-glass-wait') && s.where !== 'home' && onDisc(e.clientX, e.clientY) && !above(e.target);
+  // A press that grabbed the disc ends in a click on whatever is under it: that click is the disc's too.
+  let eatClick = false;
+  window.addEventListener('click', (e) => {
+    if (!eatClick) return;
+    eatClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
 
   const hold = (e: PointerEvent, fromHome: boolean) => {
     e.preventDefault();
@@ -885,9 +785,10 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
     root.toggleAttribute('data-glass-hover', e.pointerType !== 'touch' && grabbable(e));
   }, { passive: true });
 
-  // Drag from anywhere on the disc that is not a link, button or other control.
+  // Drag from anywhere on the disc: it wins over the link, button or stage under it.
   window.addEventListener('pointerdown', (e) => {
     if (inactive() || e.button !== 0 || !grabbable(e)) return;
+    eatClick = true;
     hold(e, false);
   });
   // At home the disc sits over its home button: pressing there pulls it out (a drag) or lets it out (a click).
@@ -904,6 +805,8 @@ if (hero && lens && rim && grab && homeBtn && homeAt) {
   });
 
   const release = () => {
+    // No click came (cancelled, or let go off the page): do not eat the next one.
+    if (eatClick) setTimeout(() => { eatClick = false; });
     if (!s.held) return;
     s.held = false;
     s.idle = 0;

@@ -14,7 +14,7 @@ export const GLASS = {
   restitution: 0.38,
   /** Push from scrolling: px/s of velocity per px scrolled, against the scroll direction. */
   scrollPush: 5,
-  /** Radii listed in the blueprint readout with their scale factor (and drawn as rings, but 1). */
+  /** Zone radii, drawn as rings on the blueprint disc (but 1). */
   readout: [
     { name: 'rim', f: 1 },
     { name: 'mid', f: 0.82 },

@@ -75,7 +75,8 @@ export function disposeCards(cards: Card[]) {
 export function makeCardHost(canvas: HTMLCanvasElement): HTMLElement {
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
-  host.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
+  // isolate: the cards' z-index (up to 2000+) orders them here only, so the glass disc still passes over.
+  host.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate';
   canvas.after(host);
   return host;
 }

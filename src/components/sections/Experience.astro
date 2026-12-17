@@ -40,6 +40,13 @@ const Org = served ? 'h3' : 'p';
           )}
           <p class="spec xp-when" data-rv-i>{role.period}</p>
           <div class="xp-what" data-rv-i>
+            {role.logos && (
+              <div class:list={['xp-logos', !served && 'xp-logos--inv']}>
+                {role.logos.map((l) => (
+                  <img src={l.src} alt={served ? l.name : ''} width="40" height="40" loading="lazy" decoding="async" />
+                ))}
+              </div>
+            )}
             <Org class:list={['display-m xp-org', !served && 'seam-outline']}>{role.org}</Org>
             <p class="body xp-role">{role.role}</p>
           </div>
@@ -69,6 +76,10 @@ const Org = served ? 'h3' : 'p';
     border-top: var(--stroke-hair) solid var(--line);
   }
   .xp-when { margin: 0; color: var(--ink-muted); }
+  .xp-logos { display: flex; gap: var(--space-2); margin-bottom: var(--space-4); }
+  .xp-logos img { display: block; width: 40px; height: 40px; border-radius: 50%; }
+  /* Blueprint: white disc, black mark. */
+  .xp-logos--inv img { filter: invert(1); }
   .xp-org { margin: 0; }
   .xp-role { margin: var(--space-2) 0 0; color: var(--ink-muted); }
   .xp-detail { display: flex; flex-direction: column; gap: var(--space-4); }

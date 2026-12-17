@@ -55,10 +55,11 @@
 .seam-chip__ver { color: var(--ink-muted); }
 
 /* Measure: spacing bars, dimension lines, boxes, hit areas */
-.seam-gap { position: relative; display: block; box-sizing: border-box; border-top: 1px dashed var(--measure); border-bottom: 1px dashed var(--measure); }
-.seam-gap::before { content: ""; position: absolute; inset: 0; background: var(--measure); opacity: 0.1; }
-.seam-gap::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--measure); }
-.seam-gap > .seam-spec { position: absolute; left: var(--space-2); top: 50%; transform: translateY(-50%); }
+/* A vertical dimension (end ticks, a line), the twin of .seam-dim: no filled box, so it never reads as an element. */
+.seam-gap { position: relative; display: block; }
+.seam-gap::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9px; box-sizing: border-box; border-top: 1px solid var(--measure); border-bottom: 1px solid var(--measure); }
+.seam-gap::after { content: ""; position: absolute; left: 4px; top: 0; bottom: 0; width: 1px; background: var(--measure); }
+.seam-gap > .seam-spec { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); }
 .seam-dim { position: relative; display: block; height: 9px; box-sizing: border-box; border-left: 1px solid var(--measure); border-right: 1px solid var(--measure); }
 .seam-dim::after { content: ""; position: absolute; left: 0; right: 0; top: 4px; height: 1px; background: var(--measure); }
 .seam-dim > .seam-spec { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); }
